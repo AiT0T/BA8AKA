@@ -11,6 +11,23 @@ import { articlesService } from '@/app/business/articles';
 const { TextArea } = Input;
 const { Title, Text } = Typography;
 
+type ArticleSourceType = NonNullable<Article['sourceType']>;
+
+const toDateTimeInputValue = (value?: string) => {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
+};
+
+const toIsoDate = (value?: string) => {
+  const date = value ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+};
+
 const EditArticlePage = ({ params }: { params: { id: string } }) => {
   const router = useRouter();
   const [article, setArticle] = useState<Article>({
@@ -58,17 +75,22 @@ const EditArticlePage = ({ params }: { params: { id: string } }) => {
   const handleSave = async (status?: ArticleStatus) => {
     try {
       setSaving(true);
-      if ((article.sourceType === 'feishu' || article.sourceType === 'external') && !article.externalUrl?.trim()) {
+      const sourceType = article.sourceType || 'local';
+      const externalUrl = article.externalUrl?.trim() || '';
+
+      if (sourceType !== 'local' && !externalUrl) {
         message.error('请填写文章外链');
         return;
       }
 
       const updatedArticle = {
         ...article,
-        sourceType: article.sourceType || 'local',
-        externalUrl: article.externalUrl?.trim() || undefined,
         tags,
         status: status || article.status,
+        sourceType,
+        externalUrl: sourceType === 'local' ? undefined : externalUrl,
+        content: sourceType === 'local' ? article.content : (article.content || `[${article.title}](${externalUrl})`),
+        createdAt: toIsoDate(article.createdAt),
         updatedAt: new Date().toISOString(),
       };
 
@@ -144,6 +166,20 @@ const EditArticlePage = ({ params }: { params: { id: string } }) => {
             </Form.Item>
           </div>
           <div>
+            <Form.Item label="文章来源">
+              <Select
+                value={article.sourceType || 'local'}
+                onChange={(value: ArticleSourceType) => setArticle({ ...article, sourceType: value, externalUrl: value === 'local' ? '' : article.externalUrl })}
+                style={{ width: '100%' }}
+              >
+                <Select.Option value="local">本站文章</Select.Option>
+                <Select.Option value="feishu">飞书文档/知识库</Select.Option>
+                <Select.Option value="wechat">微信公众号文章</Select.Option>
+                <Select.Option value="external">外部链接</Select.Option>
+              </Select>
+            </Form.Item>
+          </div>
+          <div>
             <Form.Item label="排序">
               <InputNumber
                 className="w-full"
@@ -153,6 +189,26 @@ const EditArticlePage = ({ params }: { params: { id: string } }) => {
               />
             </Form.Item>
           </div>
+          <div>
+            <Form.Item label="发布时间">
+              <Input
+                type="datetime-local"
+                value={toDateTimeInputValue(article.createdAt)}
+                onChange={e => setArticle({ ...article, createdAt: toIsoDate(e.target.value) })}
+              />
+            </Form.Item>
+          </div>
+          {(article.sourceType || 'local') !== 'local' && (
+            <div className="col-span-3">
+              <Form.Item label="文章外链">
+                <Input
+                  value={article.externalUrl || ''}
+                  onChange={e => setArticle({ ...article, externalUrl: e.target.value })}
+                  placeholder="https://... 飞书、微信公众号或其他文章链接"
+                />
+              </Form.Item>
+            </div>
+          )}
           <div className="col-span-2">
             <Form.Item label="文章分类">
               <Select
@@ -211,30 +267,6 @@ const EditArticlePage = ({ params }: { params: { id: string } }) => {
               </Select>
             </Form.Item>
           </div>
-          <div>
-            <Form.Item label="文章来源">
-              <Select
-                value={article.sourceType || 'local'}
-                onChange={value => setArticle({ ...article, sourceType: value })}
-                style={{ width: '100%' }}
-              >
-                <Select.Option value="local">本站文章</Select.Option>
-                <Select.Option value="feishu">飞书文档/知识库</Select.Option>
-                <Select.Option value="external">外部链接</Select.Option>
-              </Select>
-            </Form.Item>
-          </div>
-          {(article.sourceType === 'feishu' || article.sourceType === 'external') && (
-            <div className="col-span-2">
-              <Form.Item label="文章外链" required>
-                <Input
-                  value={article.externalUrl || ''}
-                  onChange={e => setArticle({ ...article, externalUrl: e.target.value })}
-                  placeholder="https://... 飞书文档或知识库链接"
-                />
-              </Form.Item>
-            </div>
-          )}
         </div>
 
         {/* 标签管理 */}
@@ -284,7 +316,7 @@ const EditArticlePage = ({ params }: { params: { id: string } }) => {
           />
         </Form.Item>
 
-        {(article.sourceType === 'feishu' || article.sourceType === 'external') ? (
+        {(article.sourceType || 'local') !== 'local' ? (
           <Form.Item label="外部文章">
             <div className="p-4 bg-gray-50 rounded-lg">
               {article.externalUrl ? (
@@ -294,10 +326,10 @@ const EditArticlePage = ({ params }: { params: { id: string } }) => {
                   rel="noopener noreferrer"
                   className="text-blue-500 hover:text-blue-600"
                 >
-                  打开外部文章
+                  打开文章链接
                 </Link>
               ) : (
-                <Text type="secondary">请先填写文章外链</Text>
+                <Text type="secondary">保存前请填写外部文章链接</Text>
               )}
             </div>
           </Form.Item>
