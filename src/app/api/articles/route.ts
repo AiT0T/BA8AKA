@@ -37,7 +37,7 @@ export const POST = withErrorHandler(async (request: Request) => {
     order: Number(order),
     likes: 0,
     views: 0,
-    createdAt: new Date().toISOString(),
+    createdAt: article.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
 
@@ -180,7 +180,7 @@ export const PUT = withErrorHandler(async (request: Request) => {
   }
 
   const articleToUpdate: Partial<ArticleDocument> = {
-    ...RequestValidator.sanitize(article, ['title', 'content', 'categoryId', 'order', 'status', 'summary', 'coverImage', 'tags', 'sourceType', 'externalUrl']),
+    ...RequestValidator.sanitize(article, ['title', 'content', 'categoryId', 'order', 'status', 'summary', 'coverImage', 'tags', 'sourceType', 'externalUrl', 'createdAt']),
     updatedAt: new Date().toISOString(),
   };
 
