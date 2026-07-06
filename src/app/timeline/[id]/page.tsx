@@ -19,6 +19,7 @@ export default function TimelineDetailPage() {
     const router = useRouter();
     const [event, setEvent] = useState<ITimelineEventWithContent | null>(null);
     const [loading, setLoading] = useState(true);
+    const [contentLoadError, setContentLoadError] = useState("");
     const [showToc, setShowToc] = useState(true);
     const [showSidebar, setShowSidebar] = useState(false);
     const [lastScrollY, setLastScrollY] = useState(0);
@@ -51,6 +52,7 @@ export default function TimelineDetailPage() {
         const fetchEvent = async () => {
             try {
                 setLoading(true);
+                setContentLoadError("");
                 const eventData = await timelinesBusiness.getTimelineEvent(params.id as string);
 
                 // 如果有ossPath，通过代理API获取markdown内容
@@ -64,9 +66,11 @@ export default function TimelineDetailPage() {
                         } else {
                             const errorData = await contentResponse.json();
                             console.error("获取文件内容失败:", errorData.error);
+                            setContentLoadError("详细内容加载失败，请检查 OSS 文件权限或文件是否存在。");
                         }
                     } catch (error) {
                         console.error("获取文件内容失败:", error);
+                        setContentLoadError("详细内容加载失败，请检查 OSS 文件权限或文件是否存在。");
                     }
                 }
 
@@ -120,6 +124,15 @@ export default function TimelineDetailPage() {
     );
 
     const renderEventContent = () => {
+        if (contentLoadError) {
+            return (
+                <div className="prose max-w-none">
+                    <p className="text-red-500">{contentLoadError}</p>
+                    {event?.description && <p>{event.description}</p>}
+                </div>
+            );
+        }
+
         if (!event || !event.content) {
             return (
                 <div className="prose max-w-none">
