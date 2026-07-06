@@ -1,17 +1,25 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { ArticleStatus, ArticleCountByCategory } from '@/app/model/article';
-import { Button, Modal, Input, Select, Space, Typography, message, Spin } from 'antd';
+import { Article, ArticleStatus, ArticleCountByCategory } from '@/app/model/article';
+import { Button, Input, Select, Space, Typography, message, Spin, Form } from 'antd';
 import { articlesService } from '@/app/business/articles';
 import "@/styles/markdown.css";
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
 const { Option } = Select;
 
-// 动态导入 MarkdownEditor，禁用 SSR
+type ArticleSourceType = NonNullable<Article['sourceType']>;
+
+const SOURCE_OPTIONS: Array<{ value: ArticleSourceType; label: string; placeholder?: string }> = [
+  { value: 'local', label: '本站 Markdown' },
+  { value: 'feishu', label: '飞书文档/知识库', placeholder: 'https://... 飞书文档或知识库链接' },
+  { value: 'wechat', label: '微信公众号文章', placeholder: 'https://mp.weixin.qq.com/...' },
+  { value: 'external', label: '其他外部链接', placeholder: 'https://...' },
+];
+
 const MarkdownEditor = dynamic(
   () => import('@/components/customMdRender/components/MarkdownEditor').then(mod => ({ default: mod.MarkdownEditor })),
   {
@@ -24,29 +32,33 @@ const MarkdownEditor = dynamic(
   }
 );
 
-const initialContent = `# 开始编写你的技术文档...`;
+const getDateTimeInputValue = (date = new Date()) => {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
+};
 
-// 从 Markdown 内容中提取标题
-function extractTitle(content: string): string {
-  const titleMatch = content.match(/^#\s+(.+)$/m);
-  return titleMatch ? titleMatch[1].trim() : '新文档';
-}
+const normalizeDateTime = (value: string) => {
+  const date = value ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+};
+
+const initialContent = `# 开始编写你的技术文档...`;
 
 export default function NewArticlePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<'settings' | 'editor'>('settings');
   const [content, setContent] = useState(initialContent);
-  const [showSettingsDialog, setShowSettingsDialog] = useState(false);
   const [categories, setCategories] = useState<ArticleCountByCategory[]>([]);
   const [articleSettings, setArticleSettings] = useState({
     title: '',
     categoryId: '',
     status: ArticleStatus.DRAFT,
-    sourceType: 'local' as 'local' | 'feishu' | 'external',
+    sourceType: 'local' as ArticleSourceType,
     externalUrl: '',
+    createdAt: getDateTimeInputValue(),
   });
 
-  // 加载分类列表
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -59,34 +71,68 @@ export default function NewArticlePage() {
     fetchCategories();
   }, []);
 
-  // 打开设置对话框
-  const handleSave = useCallback(() => {
-    const title = extractTitle(content);
-    setArticleSettings(prev => ({ ...prev, title }));
-    setShowSettingsDialog(true);
-  }, [content]);
+  const isExternalArticle = articleSettings.sourceType !== 'local';
+  const selectedSource = SOURCE_OPTIONS.find(item => item.value === articleSettings.sourceType);
 
-  // 保存文章
-  const saveArticle = async () => {
-    try {
-      setLoading(true);
-      const isExternalArticle = articleSettings.sourceType !== 'local' && articleSettings.externalUrl.trim();
+  const validateSettings = () => {
+    if (!articleSettings.title.trim()) {
+      message.error('请填写文章标题');
+      return false;
+    }
 
-      if (articleSettings.sourceType !== 'local' && !articleSettings.externalUrl.trim()) {
-        throw new Error('请填写飞书文档或外部文章链接');
+    if (!articleSettings.categoryId) {
+      message.error('请选择文章分类');
+      return false;
+    }
+
+    if (!articleSettings.createdAt) {
+      message.error('请选择发布时间');
+      return false;
+    }
+
+    if (isExternalArticle) {
+      const externalUrl = articleSettings.externalUrl.trim();
+      if (!externalUrl) {
+        message.error('请填写文章外链');
+        return false;
       }
 
+      if (!/^https?:\/\//i.test(externalUrl)) {
+        message.error('文章外链需要以 http:// 或 https:// 开头');
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const handleStartWriting = () => {
+    if (!validateSettings()) return;
+
+    if (content === initialContent) {
+      setContent(`# ${articleSettings.title.trim()}\n\n`);
+    }
+
+    setMode('editor');
+  };
+
+  const saveArticle = async () => {
+    if (!validateSettings()) return;
+
+    try {
+      setLoading(true);
+      const title = articleSettings.title.trim();
+      const externalUrl = articleSettings.externalUrl.trim();
       let ossPath = '';
       let articleContent = content;
 
       if (isExternalArticle) {
-        articleContent = `[${articleSettings.title}](${articleSettings.externalUrl.trim()})`;
+        articleContent = `[${title}](${externalUrl})`;
       } else {
-        // 1. 上传 Markdown 内容到 OSS
         const markdownBlob = new Blob([content], { type: 'text/markdown' });
         const formData = new FormData();
         formData.append('file', markdownBlob, `${Date.now()}.md`);
-        formData.append('type', 'tech'); // 指定文章类型
+        formData.append('type', 'tech');
 
         const uploadResponse = await fetch('/api/upload', {
           method: 'POST',
@@ -98,26 +144,24 @@ export default function NewArticlePage() {
           throw new Error(error.error || '上传文件失败');
         }
 
-        const uploadResult = await uploadResponse.json();
-        ossPath = uploadResult.url;
+        const uploadData = await uploadResponse.json();
+        ossPath = uploadData.url;
       }
 
-      // 2. 保存文章信息
       const response = await articlesService.createArticle({
-        title: articleSettings.title,
+        title,
         content: articleContent,
         ossPath,
         categoryId: articleSettings.categoryId,
         status: articleSettings.status,
         sourceType: articleSettings.sourceType,
-        externalUrl: articleSettings.externalUrl.trim() || undefined,
-        createdAt: new Date().toISOString(),
+        externalUrl: isExternalArticle ? externalUrl : undefined,
+        createdAt: normalizeDateTime(articleSettings.createdAt),
       });
 
       if (response) {
-        // 3. 跳转到文章列表页
-        router.push('/admin/articles');
         message.success('保存成功');
+        router.push('/admin/articles');
       }
     } catch (error) {
       message.error(error instanceof Error ? error.message : '保存失败，请重试');
@@ -126,57 +170,27 @@ export default function NewArticlePage() {
     }
   };
 
-  return (
-    <div className="flex flex-col h-screen">
-      <div className="flex justify-between items-center px-6 py-3 border-b bg-white shadow-sm">
-        <Title level={4} style={{ margin: 0 }}>新建文章</Title>
-        <Space>
-          <Button onClick={() => router.push('/admin/articles')} disabled={loading}>
-            取消
-          </Button>
-          <Button type="primary" onClick={handleSave} loading={loading}>
-            {loading ? '保存中...' : '保存'}
-          </Button>
-        </Space>
+  const renderSettings = () => (
+    <div className="max-w-4xl mx-auto w-full p-6">
+      <div className="mb-6">
+        <Title level={3} style={{ marginBottom: 8 }}>新建文章</Title>
+        <Text type="secondary">先设置文章信息；如果是飞书、微信公众号或其他外链，可以直接保存为文章卡片。</Text>
       </div>
 
-      {/* 设置对话框 */}
-      <Modal
-        title="文章设置"
-        open={showSettingsDialog}
-        onCancel={() => setShowSettingsDialog(false)}
-        footer={[
-          <Button key="cancel" onClick={() => setShowSettingsDialog(false)}>
-            取消
-          </Button>,
-          <Button
-            key="submit"
-            type="primary"
-            onClick={() => {
-              setShowSettingsDialog(false);
-              saveArticle();
-            }}
-          >
-            确认并保存
-          </Button>
-        ]}
-        width={500}
-      >
-        <div className="space-y-4">
-          <div>
-            <Typography.Text>文章标题</Typography.Text>
+      <Form layout="vertical" className="bg-white border rounded-lg p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Form.Item label="文章标题" required>
             <Input
               value={articleSettings.title}
               onChange={(e) => setArticleSettings(prev => ({ ...prev, title: e.target.value }))}
-              className="mt-1"
+              placeholder="请输入文章标题"
             />
-          </div>
-          <div>
-            <Typography.Text>文章分类</Typography.Text>
+          </Form.Item>
+
+          <Form.Item label="文章分类" required>
             <Select
-              value={articleSettings.categoryId}
+              value={articleSettings.categoryId || undefined}
               onChange={(value) => setArticleSettings(prev => ({ ...prev, categoryId: value }))}
-              className="w-full mt-1"
               placeholder="请选择分类"
             >
               {categories.map(category => (
@@ -185,43 +199,86 @@ export default function NewArticlePage() {
                 </Option>
               ))}
             </Select>
-          </div>
-          <div>
-            <Typography.Text>文章来源</Typography.Text>
-            <Select
-              value={articleSettings.sourceType}
-              onChange={(value) => setArticleSettings(prev => ({ ...prev, sourceType: value }))}
-              className="w-full mt-1"
-            >
-              <Option value="local">本站文章</Option>
-              <Option value="feishu">飞书文档/知识库</Option>
-              <Option value="external">外部链接</Option>
-            </Select>
-          </div>
-          {articleSettings.sourceType !== 'local' && (
-            <div>
-              <Typography.Text>文章外链</Typography.Text>
-              <Input
-                value={articleSettings.externalUrl}
-                onChange={(e) => setArticleSettings(prev => ({ ...prev, externalUrl: e.target.value }))}
-                className="mt-1"
-                placeholder="https://... 飞书文档或知识库链接"
-              />
-            </div>
-          )}
-          <div>
-            <Typography.Text>文章状态</Typography.Text>
+          </Form.Item>
+
+          <Form.Item label="发布时间" required>
+            <Input
+              type="datetime-local"
+              value={articleSettings.createdAt}
+              onChange={(e) => setArticleSettings(prev => ({ ...prev, createdAt: e.target.value }))}
+            />
+          </Form.Item>
+
+          <Form.Item label="文章状态">
             <Select
               value={articleSettings.status}
               onChange={(value) => setArticleSettings(prev => ({ ...prev, status: value }))}
-              className="w-full mt-1"
             >
               <Option value={ArticleStatus.DRAFT}>草稿</Option>
               <Option value={ArticleStatus.PUBLISHED}>发布</Option>
             </Select>
-          </div>
+          </Form.Item>
+
+          <Form.Item label="文章来源">
+            <Select
+              value={articleSettings.sourceType}
+              onChange={(value: ArticleSourceType) => {
+                setArticleSettings(prev => ({ ...prev, sourceType: value, externalUrl: value === 'local' ? '' : prev.externalUrl }));
+              }}
+            >
+              {SOURCE_OPTIONS.map(option => (
+                <Option key={option.value} value={option.value}>
+                  {option.label}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          {isExternalArticle && (
+            <Form.Item label="文章外链" required>
+              <Input
+                value={articleSettings.externalUrl}
+                onChange={(e) => setArticleSettings(prev => ({ ...prev, externalUrl: e.target.value }))}
+                placeholder={selectedSource?.placeholder || 'https://...'}
+              />
+            </Form.Item>
+          )}
         </div>
-      </Modal>
+
+        <div className="flex justify-end gap-3 pt-2">
+          <Button onClick={() => router.push('/admin/articles')} disabled={loading}>
+            取消
+          </Button>
+          {isExternalArticle ? (
+            <Button type="primary" onClick={saveArticle} loading={loading}>
+              保存外链文章
+            </Button>
+          ) : (
+            <Button type="primary" onClick={handleStartWriting}>
+              进入 Markdown 编辑器
+            </Button>
+          )}
+        </div>
+      </Form>
+    </div>
+  );
+
+  const renderEditor = () => (
+    <div className="flex flex-col h-screen">
+      <div className="flex justify-between items-center px-6 py-3 border-b bg-white shadow-sm">
+        <Title level={4} style={{ margin: 0 }}>{articleSettings.title || '新建文章'}</Title>
+        <Space>
+          <Button onClick={() => setMode('settings')} disabled={loading}>
+            返回设置
+          </Button>
+          <Button onClick={() => router.push('/admin/articles')} disabled={loading}>
+            取消
+          </Button>
+          <Button type="primary" onClick={saveArticle} loading={loading}>
+            {loading ? '保存中...' : '保存'}
+          </Button>
+        </Space>
+      </div>
 
       <div className="flex-1 h-[calc(100vh-57px)]">
         <MarkdownEditor
@@ -231,4 +288,6 @@ export default function NewArticlePage() {
       </div>
     </div>
   );
+
+  return mode === 'settings' ? renderSettings() : renderEditor();
 }

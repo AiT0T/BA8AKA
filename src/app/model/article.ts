@@ -17,7 +17,7 @@ export interface Article {
   externalUrl?: string;
 
   // 内容来源
-  sourceType?: 'local' | 'feishu' | 'external';
+  sourceType?: 'local' | 'feishu' | 'wechat' | 'external';
 
   // 文章分类
   category?: string;
