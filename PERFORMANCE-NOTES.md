@@ -81,8 +81,16 @@ Both original OTF source files total 25,734,436 bytes, but an exact cold-transfe
 font ratio was not measured because the browser retained decoded original fonts.
 Do not treat tool-navigation waits or local timing noise as production speedups.
 
-Node 24.11.0 was used locally; the existing deployment workflow's Node 20 was not
-separately exercised. Real Atlas latency, OSS cold transforms, 3 Mbps server
+Node 24.11.0 was used for the initial local checks. A follow-up used official
+portable Node 20.20.2 (Windows x64), verified against nodejs.org SHA256 checksums.
+Under Node 20, typecheck and production build passed with the workflow's
+`--max-old-space-size=1024`; the built app started on loopback, the existing
+permission-isolation integration check passed, and home/articles/album HTML all
+returned HTTP 200. Only synthetic local MongoDB data was used. The portable runtime
+and verification/typecheck/build/smoke records are in sibling `../node20-qa`.
+The global Node and persistent PATH were not changed. Linux/Ubuntu Node 20 and a
+fresh Linux dependency installation were not separately exercised.
+Real Atlas latency, OSS cold transforms, 3 Mbps server
 bandwidth, large real photo sets and real-user Web Vitals require staging/production
 measurement after separate approval. No percentage improvement in page load time
 is claimed.
