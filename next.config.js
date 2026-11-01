@@ -96,6 +96,10 @@ const nextConfig = {
         ],
       },
       {
+        source: "/fonts/web/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // 为 API 路由添加 CORS 配置
         source: "/api/:path*",
         headers: [

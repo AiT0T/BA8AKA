@@ -342,7 +342,7 @@ const CustomLightbox: React.FC<CustomLightboxProps> = ({
 
     return (
         <div
-            className="fixed inset-0 flex transition-all duration-700 ease-out"
+            className="lightbox-enter fixed inset-0 flex transition-all duration-200 ease-out"
             style={{
                 position: 'fixed',
                 top: 0,

@@ -7,7 +7,6 @@ import { ISocialLink } from "@/app/model/social-link";
 import { articlesService } from "@/app/business/articles";
 import { socialLinkBusiness } from "@/app/business/social-link";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import Loading from "@/app/Loading";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import HomeHeader from "@/components/HomePage/HomeHeader";
 import AuthorIntro from "@/components/HomePage/AuthorIntro";
@@ -82,7 +81,7 @@ export default function HomePageClient() {
   };
 
   const scrollContainerRef = useInfiniteScroll({
-    hasMore,
+    hasMore: hasMore && !basicDataLoading,
     isLoadingMore,
     loadMore: loadMoreArticles,
     threshold: 100,
@@ -106,10 +105,6 @@ export default function HomePageClient() {
 
     void fetchInitialData();
   }, []);
-
-  if (basicDataLoading) {
-    return <Loading />;
-  }
 
   return (
     <main
@@ -141,7 +136,7 @@ export default function HomePageClient() {
 
       <ListSection title="我的文章" titleLink="/articles" items={articles} />
 
-      {isLoadingMore && (
+      {(basicDataLoading || isLoadingMore) && (
         <div className="w-full max-w-3xl my-0 mx-auto mt-4 mb-8 flex justify-center">
           <div className="flex items-center space-x-2 text-gray-500">
             <LoadingSpinner className="w-5 h-5" />

@@ -2,14 +2,20 @@ import {
   successResponse,
   withErrorHandler,
 } from "@/app/api/data";
-import { ArticleCountByCategory, ArticleStatus } from "@/app/model/article";
+import { Article, ArticleCountByCategory, ArticleStatus } from "@/app/model/article";
 import { createDbHelper } from "@/utils/db-helpers";
 import { verifyAdmin } from "@/utils/auth";
+
+// Both category visibility and the optional first list depend on the current cookie.
+export const dynamic = "force-dynamic";
 
 const articleCategoryDb = createDbHelper<ArticleCountByCategory>("articleCategories");
 
 // 获取分类文章统计
-export const GET = withErrorHandler<[], ArticleCountByCategory[]>(async () => {
+type InitialArticles = { categories: ArticleCountByCategory[]; categoryId: string | null; articles: Article[] };
+
+// The optional first list shares this request's authorization; never public-cache it.
+export const GET = withErrorHandler<[Request], ArticleCountByCategory[] | InitialArticles>(async (request: Request) => {
 
   // 验证是否为管理员
   const isAdmin = await verifyAdmin();
@@ -77,5 +83,20 @@ export const GET = withErrorHandler<[], ArticleCountByCategory[]>(async () => {
 
   const stats = await articleCategoryDb.aggregate<ArticleCountByCategory>(pipeline);
 
+  const params = new URL(request.url).searchParams;
+  if (params.get('includeFirstArticles') === '1') {
+    const requested = params.get('category');
+    // Only select from the already-authorized category set (including admin-only filtering).
+    const categoryId = stats.find(category => category.categoryId === requested)?.categoryId
+      ?? stats[0]?.categoryId ?? null;
+    const articles = categoryId
+      ? await createDbHelper<Article>('articles').find(
+          { categoryId, status: ArticleStatus.PUBLISHED },
+          { sort: { order: 1, createdAt: -1, _id: -1 }, limit: 100 }
+        )
+      : [];
+    return successResponse<InitialArticles>({ categories: stats, categoryId, articles });
+  }
+
   return successResponse<ArticleCountByCategory[]>(stats, '获取分类统计成功');
-}); 
+});

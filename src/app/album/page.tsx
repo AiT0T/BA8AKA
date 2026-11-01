@@ -5,7 +5,8 @@ import { usePhotos } from "@/app/hooks/usePhotos";
 import LoadingSkeleton from "./components/LoadingSkeleton";
 import ErrorMessage from "./components/ErrorMessage";
 import PhotoGrid from "./components/PhotoGrid";
-import CustomLightbox from "./components/CustomLightbox";
+import dynamic from "next/dynamic";
+const CustomLightbox = dynamic(() => import("./components/CustomLightbox"), { ssr: false });
 import VideoGrid from "./components/VideoGrid";
 
 type AlbumTab = "photos" | "videos";
@@ -69,7 +70,7 @@ export default function Album() {
           <button
             type="button"
             onClick={() => handleTabChange("photos")}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+            className={`press-feedback rounded-md px-4 py-2 text-sm font-medium transition ${
               activeTab === "photos"
                 ? "bg-gray-900 text-white"
                 : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
@@ -80,7 +81,7 @@ export default function Album() {
           <button
             type="button"
             onClick={() => handleTabChange("videos")}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+            className={`press-feedback rounded-md px-4 py-2 text-sm font-medium transition ${
               activeTab === "videos"
                 ? "bg-gray-900 text-white"
                 : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
@@ -91,19 +92,22 @@ export default function Album() {
         </div>
       </header>
 
+      <div key={activeTab} className="content-enter">
       {activeTab === "photos" ? (
         <PhotoGrid photos={imageItems} onPhotoClick={handlePhotoClick} />
       ) : (
         <VideoGrid videos={videoItems} />
       )}
 
-      <CustomLightbox
+      </div>
+
+      {selectedIndex >= 0 && <CustomLightbox
         photos={imageItems}
         currentIndex={selectedIndex}
         isOpen={selectedIndex >= 0}
         onClose={() => setSelectedIndex(-1)}
         onIndexChange={setSelectedIndex}
-      />
+      />}
     </main>
   );
 }

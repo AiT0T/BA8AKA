@@ -96,6 +96,15 @@ class ArticlesBusiness {
   /**
    * 获取每个分类的文章数量
    */
+  async getInitialArticles(category?: string): Promise<{
+    categories: ArticleCountByCategory[]; categoryId: string | null; articles: Article[];
+  }> {
+    const response = await request.get<{
+      categories: ArticleCountByCategory[]; categoryId: string | null; articles: Article[];
+    }>('articles/categories/stats', { includeFirstArticles: '1', ...(category ? { category } : {}) });
+    return response.data;
+  }
+
   async getArticleCountByCategory(): Promise<ArticleCountByCategory[]> {
     // 直接调用统计API，避免获取大量文章数据
     const response = await request.get<ArticleCountByCategory[]>('articles/categories/stats');

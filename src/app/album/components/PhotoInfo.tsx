@@ -13,7 +13,8 @@ import {
 } from '@ant-design/icons';
 import { formatPhotoDateTime } from '@/utils/time';
 import { ExifDateTime } from 'exiftool-vendored';
-import ImageAnalysisDisplay from './ImageAnalysisDisplay';
+import dynamic from 'next/dynamic';
+const ImageAnalysisDisplay = dynamic(() => import('./ImageAnalysisDisplay'), { ssr: false });
 
 interface PhotoInfoProps {
     photo: IPhoto;

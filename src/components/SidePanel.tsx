@@ -61,47 +61,18 @@ const iconMap = {
   Follow: <Eye size={16} />,
 } as const;
 
-const SidebarContent = ({ onNavClick }: { onNavClick?: () => void }) => {
+type SidebarData = {
+  socialLinks: ISocialLink[];
+  loading: boolean;
+  error: string | null;
+  isAdmin: boolean;
+  authLoading: boolean;
+};
+
+const SidebarContent = ({ onNavClick, data }: { onNavClick?: () => void; data: SidebarData }) => {
+  const { socialLinks, loading, error, isAdmin, authLoading } = data;
   const currentPathname = usePathname();
-  const [socialLinks, setSocialLinks] = useState<ISocialLink[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true);
   const { site } = useSiteStore();
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const response = await fetch("/api/auth");
-        const data = await response.json();
-        setIsAdmin(data.isAuthenticated || false);
-      } catch (error) {
-        console.error("Auth check failed:", error);
-        setIsAdmin(false);
-      } finally {
-        setAuthLoading(false);
-      }
-    };
-
-    void checkAuth();
-  }, []);
-
-  useEffect(() => {
-    const fetchSocialLinks = async () => {
-      try {
-        const links = await socialLinkBusiness.getSocialLinks();
-        setSocialLinks(links);
-      } catch (error) {
-        message.error("Error fetching social links:" + error);
-        setError(error instanceof Error ? error.message : "Failed to fetch social links");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void fetchSocialLinks();
-  }, []);
 
   const navList = [...baseNavList];
   if (isAdmin) {
@@ -157,7 +128,7 @@ const SidebarContent = ({ onNavClick }: { onNavClick?: () => void }) => {
             const isSelected =
               currentPathname.split("/")[1] === navItem.href.replace("/", "");
             const commonClasses =
-              "group flex items-center justify-between rounded-lg p-2";
+              "press-feedback group flex items-center justify-between rounded-lg p-2";
             const selectedClasses = isSelected
               ? "bg-black text-white"
               : "hover:bg-gray-200";
@@ -210,7 +181,7 @@ const SidebarContent = ({ onNavClick }: { onNavClick?: () => void }) => {
               key={`social-${index}`}
               href={socialItem.url}
               target="_blank"
-              className="group flex items-center justify-between rounded-lg p-2 hover:bg-gray-200"
+              className="press-feedback group flex items-center justify-between rounded-lg p-2 hover:bg-gray-200"
             >
               <span className="flex items-center">
                 {renderIcon(socialItem.icon || "", socialItem.name)}
@@ -229,6 +200,51 @@ export default function SidePanel() {
   const [isOpen, setIsOpen] = useState(false);
   const [startY, setStartY] = useState(0);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const [socialLinks, setSocialLinks] = useState<ISocialLink[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const checkAuth = async () => {
+      setAuthLoading(true);
+      try {
+        const response = await fetch("/api/auth", { cache: "no-store", signal: controller.signal });
+        const data = await response.json();
+        if (!controller.signal.aborted) setIsAdmin(response.ok && !!data.isAuthenticated);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error("Auth check failed:", error);
+        setIsAdmin(false);
+      } finally {
+        if (!controller.signal.aborted) setAuthLoading(false);
+      }
+    };
+
+    void checkAuth();
+    return () => controller.abort();
+  }, [pathname]);
+
+  useEffect(() => {
+    const fetchSocialLinks = async () => {
+      try {
+        const links = await socialLinkBusiness.getSocialLinks();
+        setSocialLinks(links);
+      } catch (error) {
+        message.error("Error fetching social links:" + error);
+        setError(error instanceof Error ? error.message : "Failed to fetch social links");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchSocialLinks();
+  }, []);
+
+  const data = { socialLinks, loading, error, isAdmin, authLoading };
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setStartY(e.touches[0].clientY);
@@ -296,14 +312,14 @@ export default function SidePanel() {
           </div>
 
           <div className="h-[calc(70vh-3.5rem)] overflow-y-auto overscroll-contain">
-            <SidebarContent onNavClick={() => setIsOpen(false)} />
+            <SidebarContent data={data} onNavClick={() => setIsOpen(false)} />
           </div>
         </div>
       </div>
 
       <aside className="min-w-60 relative hidden h-screen w-60 flex-col border-r bg-zinc-50 lg:flex xl:w-72">
         <div className="overflow-y-auto scrollbar-hidden p-3 h-full">
-          <SidebarContent />
+          <SidebarContent data={data} />
         </div>
       </aside>
     </>

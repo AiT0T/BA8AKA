@@ -219,3 +219,35 @@
     box-shadow: 0 1px 3px hsla(var(--primary), 0.3);
   }
 }
+
+
+/* Feedback changes paint/transform only: no spacing, layout, or content changes. */
+.press-feedback {
+  transition-property: color, background-color, border-color, box-shadow, scale, transform, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: ease-out;
+}
+.press-feedback:active { scale: 0.985; }
+.press-feedback:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.content-enter { animation: content-enter 180ms ease-out both; }
+.lightbox-enter { animation: lightbox-enter 180ms ease-out both; }
+.image-reveal { opacity: 0.7; transition: opacity 200ms ease-out, transform 250ms ease-out; }
+.image-reveal[data-loaded="true"] { opacity: 1; }
+@keyframes content-enter {
+  from { opacity: 0.65; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes lightbox-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .image-reveal { opacity: 1; }
+  .press-feedback:active { scale: 1; }
+}

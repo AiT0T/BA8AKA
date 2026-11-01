@@ -42,6 +42,7 @@ export const MobileView = (props: MobileViewProps) => {
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-bold">我的文章分类</h2>
               <Link
+                prefetch={false}
                 href="/api/rss?type=articles"
                 target="_blank"
                 className="text-orange-500 p-2 hover:bg-orange-50 rounded-lg transition-colors"
@@ -94,7 +95,7 @@ export const MobileView = (props: MobileViewProps) => {
 
                       handleCategorySelect(category.categoryId!);
                     }}
-                    className="w-full text-left p-4 pr-16 block touch-manipulation relative z-10"
+                    className="press-feedback w-full text-left p-4 pr-16 block touch-manipulation relative z-10"
                     style={{
                       WebkitTapHighlightColor: 'transparent',
                       minHeight: '80px'
@@ -121,6 +122,7 @@ export const MobileView = (props: MobileViewProps) => {
                   </button>
                   <div className="absolute right-4 top-1/2 transform -translate-y-1/2 z-20">
                     <Link
+                prefetch={false}
                       href={`/api/rss?type=articles&categoryId=${category.categoryId}`}
                       target="_blank"
                       onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -185,6 +187,7 @@ export const MobileView = (props: MobileViewProps) => {
               </h2>
               {selectedCategory && (
                 <Link
+                prefetch={false}
                   href={`/api/rss?type=articles&categoryId=${selectedCategory}`}
                   target="_blank"
                   className="text-orange-500 p-2 hover:bg-orange-50 rounded-lg transition-colors touch-manipulation"
@@ -198,8 +201,8 @@ export const MobileView = (props: MobileViewProps) => {
           </div>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar-thin">
-            <div className="divide-y divide-gray-100">
-              {loading ? (
+            <div key={selectedCategory} className="content-enter divide-y divide-gray-100">
+            {loading ? (
                 <div className="p-4">
                   <ArticleSkeleton />
                 </div>
@@ -208,7 +211,7 @@ export const MobileView = (props: MobileViewProps) => {
                   <button
                     key={`${article._id}-${article.categoryId}`}
                     onClick={() => handleArticleClick(article)}
-                    className="w-full text-left p-4 bg-white hover:bg-gray-50 active:bg-gray-100 transition-colors duration-150 touch-manipulation"
+                    className="press-feedback w-full text-left p-4 bg-white hover:bg-gray-50 active:bg-gray-100 transition-colors duration-150 touch-manipulation"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
                   >
                     <div className="flex flex-col space-y-2">

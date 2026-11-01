@@ -24,7 +24,7 @@ const MobileLightbox: React.FC<MobileLightboxProps> = ({
     if (!isOpen || !currentPhoto) return null;
 
     return (
-        <div className="fixed inset-0 z-[10000] bg-black flex flex-col">
+        <div className="lightbox-enter fixed inset-0 z-[10000] bg-black flex flex-col">
             {/* 顶部栏 */}
             <div className="flex items-center justify-between px-4 py-3 bg-black text-white">
                 <button className="p-2" onClick={onClose} aria-label="关闭">
@@ -46,7 +46,8 @@ const MobileLightbox: React.FC<MobileLightboxProps> = ({
                     alt={currentPhoto.title || ''}
                     width={currentPhoto.width}
                     height={currentPhoto.height}
-                    className="max-w-full max-h-[60vh] object-contain"
+                    key={currentPhoto._id || currentPhoto.src}
+                    className="content-enter max-w-full max-h-[60vh] object-contain"
                     priority
                     draggable={false}
                 />

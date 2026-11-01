@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Article, ArticleCountByCategory, ArticleStatus } from '@/app/model/article';
 import { ArticleSkeleton, ArticleSkeletonDesktop, CategorySkeleton } from './components/Skeletons';
@@ -18,6 +18,7 @@ export default function ArticlesPage() {
   const [cacheArticles, setCacheArticles] = useState<Record<string, Article[]>>({});
   const [curSelectArticles, setCurSelectArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
+  const selectionRequest = useRef(0);
 
   useEffect(() => {
     const checkMobileView = () => {
@@ -55,24 +56,20 @@ export default function ArticlesPage() {
   const initArticles = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await articlesService.getArticleCountByCategory();
-      setCategories(response);
-
-      const firstCategoryId = response[0]?.categoryId;
-      if (firstCategoryId) {
-        setSelectedCategory(firstCategoryId);
-
-        const articles = await fetchArticles(firstCategoryId);
-
-        // 确保设置正确的文章列表
-        setCurSelectArticles(articles);
+      const preferred = new URLSearchParams(window.location.search).get('category') || undefined;
+      const response = await articlesService.getInitialArticles(preferred);
+      setCategories(response.categories);
+      setSelectedCategory(response.categoryId);
+      setCurSelectArticles(response.articles);
+      if (response.categoryId) {
+        setCacheArticles({ [response.categoryId]: response.articles });
       }
     } catch (error) {
       console.error('初始化失败:', error);
     } finally {
       setLoading(false);
     }
-  }, [fetchArticles]);
+  }, []);
 
   useEffect(() => {
     initArticles();
@@ -88,8 +85,10 @@ export default function ArticlesPage() {
     }
 
     // 立即更新选中的分类和清空文章列表
+    const requestId = ++selectionRequest.current;
     setSelectedCategory(categoryId);
-    setCurSelectArticles([]);
+    setLoading(!cacheArticles[categoryId]);
+    setCurSelectArticles(cacheArticles[categoryId] || []);
 
     // 更新 URL 参数
     const url = new URL(window.location.href);
@@ -105,13 +104,16 @@ export default function ArticlesPage() {
         console.log('获取文章数据');
         const articles = await fetchArticles(categoryId);
         // 直接设置文章列表
-        setCurSelectArticles(articles);
+        if (requestId === selectionRequest.current) setCurSelectArticles(articles);
       }
     } catch (error) {
       console.error('获取文章失败:', error);
-      setCurSelectArticles([]);
+      if (requestId === selectionRequest.current) setCurSelectArticles([]);
+    } finally {
+      if (requestId === selectionRequest.current) setLoading(false);
     }
 
+    if (requestId !== selectionRequest.current) return;
     if (isMobileView) {
       console.log('移动端切换到文章视图');
       setCurrentView('articles');
@@ -126,7 +128,7 @@ export default function ArticlesPage() {
     }
 
     if (isMobileView) {
-      window.location.href = `/articles/${article._id}`;
+      router.push(`/articles/${article._id}`);
     } else {
       router.push(`/articles/${article._id}`);
     }

@@ -49,6 +49,7 @@ export const DesktopView = (props: DesktopViewProps) => {
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-bold">我的文章</h2>
               <Link
+                prefetch={false}
                 href="/api/rss?type=articles"
                 target="_blank"
                 className="text-orange-500 hover:text-orange-600"
@@ -61,7 +62,7 @@ export const DesktopView = (props: DesktopViewProps) => {
               <button
                 key={category.categoryId}
                 onClick={() => handleCategorySelect(category.categoryId)}
-                className={`w-full text-left pl-2 pr-2 pt-[2px] pb-[2px] mt-2 rounded-lg relative group ${selectedCategory === category.categoryId
+                className={`press-feedback w-full text-left pl-2 pr-2 pt-[2px] pb-[2px] mt-2 rounded-lg relative group ${selectedCategory === category.categoryId
                   ? "bg-black text-white"
                   : "hover:bg-gray-50"
                   }`}
@@ -96,6 +97,7 @@ export const DesktopView = (props: DesktopViewProps) => {
                     </span>
                     {selectedCategory === category.categoryId && (
                       <Link
+                prefetch={false}
                         href={`/api/rss?type=articles&categoryId=${category.categoryId}`}
                         target="_blank"
                         onClick={(e: React.MouseEvent<HTMLAnchorElement>) => e.stopPropagation()}
@@ -122,6 +124,7 @@ export const DesktopView = (props: DesktopViewProps) => {
               </h2>
               {selectedCategory && (
                 <Link
+                prefetch={false}
                   href={`/api/rss?type=articles&categoryId=${selectedCategory}`}
                   target="_blank"
                   className="text-black hover:text-orange-600"
@@ -132,6 +135,7 @@ export const DesktopView = (props: DesktopViewProps) => {
               )}
             </div>
 
+            <div key={selectedCategory} className="content-enter">
             {loading ? (
               <ArticleSkeletonDesktop />
             ) : filteredArticles.length > 0 ? (
@@ -139,7 +143,7 @@ export const DesktopView = (props: DesktopViewProps) => {
                 <button
                   key={article._id?.toString()}
                   onClick={() => handleArticleClick(article)}
-                  className="w-full text-left p-2 rounded-lg mb-2 hover:bg-gray-100"
+                  className="press-feedback w-full text-left p-2 rounded-lg mb-2 hover:bg-gray-100"
                 >
                   <div className="flex flex-col">
                     <span className="font-medium truncate">{article.title}</span>
@@ -164,6 +168,7 @@ export const DesktopView = (props: DesktopViewProps) => {
                 暂无文章
               </div>
             )}
+            </div>
           </nav>
         </div>
       </div>

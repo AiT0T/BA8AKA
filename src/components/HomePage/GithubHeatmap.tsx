@@ -17,6 +17,16 @@ export default function GithubHeatmap({ username }: Props) {
 
   // 桌面端块尺寸，自适应容器宽度
   const [size, setSize] = useState(12);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const element = cardRef.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setVisible(true); observer.disconnect(); }
+    }, { rootMargin: '160px' });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   // 是否视口较窄（手机）
   const [isMobile, setIsMobile] = useState(false);
 
@@ -98,7 +108,7 @@ export default function GithubHeatmap({ username }: Props) {
 
         {/* 日历本体 */}
         <div className="inline-block">
-          <Calendar
+          {visible ? <Calendar
             username={username}
             blockSize={blockSize}
             blockMargin={blockMargin}
@@ -109,7 +119,7 @@ export default function GithubHeatmap({ username }: Props) {
               light: ['#ebedf0', '#c6e48b', '#7bc96f', '#239a3b', '#196127'],
               dark: ['#111827', '#0e4429', '#006d32', '#26a641', '#39d353'],
             }}
-          />
+          /> : <div className="h-[128px]" aria-hidden="true" />}
         </div>
 
         {/* 右下角 Less — More 图例：宽度跟上面格子一致，右对齐 */}

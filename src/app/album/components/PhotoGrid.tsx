@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { IPhoto } from '@/app/model/photo';
 import MobilePhotoCard from './MobilePhotoCard';
@@ -8,6 +8,15 @@ interface PhotoGridProps {
     photos: IPhoto[];
     onPhotoClick: (index: number) => void;
 }
+
+const mobileQuery = '(max-width: 1023px)';
+const subscribeViewport = (notify: () => void) => {
+    const query = window.matchMedia(mobileQuery);
+    query.addEventListener('change', notify);
+    return () => query.removeEventListener('change', notify);
+};
+const getMobileSnapshot = () => window.matchMedia(mobileQuery).matches;
+const getServerSnapshot = () => false;
 
 // 桌面端照片卡片组件
 interface DesktopPhotoCardProps {
@@ -24,21 +33,29 @@ const DesktopPhotoCard: React.FC<DesktopPhotoCardProps> = ({ photo, onClick }) =
 
     return (
         <div
-            className="group relative cursor-pointer overflow-hidden rounded-xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 bg-white mb-4"
+            className="press-feedback group relative cursor-pointer overflow-hidden rounded-xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 bg-white mb-4"
             onClick={handleClick}
+            role="button"
+            tabIndex={0}
+            aria-label={`查看照片: ${photo.title}`}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleClick(); }
+            }}
         >
             {/* 图片容器 */}
             <div className="relative overflow-hidden rounded-xl">
                 <Image
                     src={photo.src}
                     alt={photo.title || '照片'}
-                    className="w-full h-auto object-cover transition-all duration-500 group-hover:scale-105"
+                    className="image-reveal w-full h-auto object-cover transition-all duration-500 group-hover:scale-105"
                     width={photo.width}
                     height={photo.height}
                     style={{
                         aspectRatio: `${photo.width} / ${photo.height}`,
                         display: 'block'
                     }}
+                    sizes="(max-width: 1200px) calc((100vw - 304px) / 3), (max-width: 1600px) calc((100vw - 400px) / 4), (max-width: 2200px) calc((100vw - 416px) / 5), 320px"
+                    onLoad={(event) => { event.currentTarget.dataset.loaded = "true"; }}
                     priority={false}
                 />
 
@@ -133,6 +150,7 @@ const DesktopPhotoCard: React.FC<DesktopPhotoCardProps> = ({ photo, onClick }) =
 };
 
 const PhotoGrid: React.FC<PhotoGridProps> = ({ photos, onPhotoClick }) => {
+    const isMobile = useSyncExternalStore(subscribeViewport, getMobileSnapshot, getServerSnapshot);
     // 瀑布流断点配置
     const breakpointColumnsObj = {
         default: 6,  // 默认6列
@@ -213,7 +231,7 @@ const PhotoGrid: React.FC<PhotoGridProps> = ({ photos, onPhotoClick }) => {
     return (
         <>
             {/* 移动端显示 */}
-            <div className="block lg:hidden space-y-6">
+            {isMobile && <div className="block lg:hidden space-y-6">
                 {photos.map((photo, i) => (
                     <MobilePhotoCard
                         key={photo._id!}
@@ -221,10 +239,10 @@ const PhotoGrid: React.FC<PhotoGridProps> = ({ photos, onPhotoClick }) => {
                         onClick={() => onPhotoClick(i)}
                     />
                 ))}
-            </div>
+            </div>}
 
             {/* 桌面端瀑布流显示 */}
-            <div className="hidden lg:block w-full max-w-[2000px] mx-auto">
+            {!isMobile && <div className="hidden lg:block w-full max-w-[2000px] mx-auto">
                 <Masonry
                     breakpointCols={breakpointColumnsObj}
                     className="flex w-auto -ml-4"
@@ -239,9 +257,9 @@ const PhotoGrid: React.FC<PhotoGridProps> = ({ photos, onPhotoClick }) => {
                         />
                     ))}
                 </Masonry>
-            </div>
+            </div>}
         </>
     );
 };
 
-export default React.memo(PhotoGrid); 
+export default React.memo(PhotoGrid);
