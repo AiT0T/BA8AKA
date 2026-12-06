@@ -23,6 +23,25 @@ export function encodeMorse(text: string): string {
 }
 
 let isTransmittingGlobal = false;
+let activeAudioCtx: AudioContext | null = null;
+let activeKeyingTimers: number[] = [];
+
+export function stopCallsignCW() {
+  for (const id of activeKeyingTimers) {
+    window.clearTimeout(id);
+  }
+  activeKeyingTimers = [];
+  if (activeAudioCtx) {
+    activeAudioCtx.close().catch(() => {});
+    activeAudioCtx = null;
+  }
+  if (isTransmittingGlobal && typeof window !== "undefined") {
+    isTransmittingGlobal = false;
+    window.dispatchEvent(
+      new CustomEvent("ba8aka:cw-state", { detail: { active: false, keying: false } })
+    );
+  }
+}
 
 export function triggerCallsignCW(
   callsign = "BA8AKA",
@@ -35,6 +54,7 @@ export function triggerCallsignCW(
   window.dispatchEvent(new CustomEvent("ba8aka:cw-state", { detail: { active: true, keying: false } }));
 
   const finish = () => {
+    activeKeyingTimers = [];
     isTransmittingGlobal = false;
     window.dispatchEvent(new CustomEvent("ba8aka:cw-state", { detail: { active: false, keying: false } }));
   };
@@ -44,6 +64,13 @@ export function triggerCallsignCW(
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new AudioCtx();
+    activeAudioCtx = ctx;
+
+    // Attempt resume immediately for autoplay-permitted contexts
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+
     const unit = 0.068;
     let offset = 0.03;
 
@@ -67,12 +94,16 @@ export function triggerCallsignCW(
         // Pulse oscilloscope in exact rhythm with each dit & dah!
         const msStart = Math.round(offset * 1000);
         const msEnd = Math.round((offset + dur) * 1000);
-        setTimeout(() => {
-          window.dispatchEvent(new CustomEvent("ba8aka:cw-state", { detail: { active: true, keying: true } }));
-        }, msStart);
-        setTimeout(() => {
-          window.dispatchEvent(new CustomEvent("ba8aka:cw-state", { detail: { active: true, keying: false } }));
-        }, msEnd);
+        activeKeyingTimers.push(
+          window.setTimeout(() => {
+            window.dispatchEvent(new CustomEvent("ba8aka:cw-state", { detail: { active: true, keying: true } }));
+          }, msStart)
+        );
+        activeKeyingTimers.push(
+          window.setTimeout(() => {
+            window.dispatchEvent(new CustomEvent("ba8aka:cw-state", { detail: { active: true, keying: false } }));
+          }, msEnd)
+        );
 
         offset += dur + unit;
       } else if (ch === " ") {
@@ -81,13 +112,18 @@ export function triggerCallsignCW(
     }
 
     onToast?.(`正在发射呼号 CW：${callsign} ( ${morse} )`);
-    setTimeout(() => {
-      finish();
-      ctx.close().catch(() => {});
-    }, Math.round((offset + 0.15) * 1000));
+    activeKeyingTimers.push(
+      window.setTimeout(() => {
+        finish();
+        if (activeAudioCtx === ctx) {
+          activeAudioCtx = null;
+        }
+        ctx.close().catch(() => {});
+      }, Math.round((offset + 0.15) * 1000))
+    );
   } catch {
     onToast?.(`${callsign} 莫尔斯电码：${morse}`);
-    setTimeout(finish, 1200);
+    activeKeyingTimers.push(window.setTimeout(finish, 1200));
   }
 }
 

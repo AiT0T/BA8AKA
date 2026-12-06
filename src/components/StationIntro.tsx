@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Volume2, VolumeX } from "lucide-react";
 import { useApp } from "./ThemeProvider";
-import { encodeMorse, triggerCallsignCW } from "./CwButton";
+import { encodeMorse, stopCallsignCW, triggerCallsignCW } from "./CwButton";
 
 const INTRO_SEEN_KEY = "ba8aka_intro_seen_v2";
 const INTRO_DURATION_MS = 5200;
@@ -23,7 +23,7 @@ const TERMINAL_LINES = [
   "> ready · 73 de ba8aka",
 ];
 
-export function replayStationIntro(withAudio = false) {
+export function replayStationIntro(withAudio = true) {
   if (typeof window !== "undefined") {
     window.dispatchEvent(
       new CustomEvent("ba8aka:replay-intro", { detail: { withAudio } })
@@ -38,11 +38,12 @@ export function StationIntro() {
   const [leaving, setLeaving] = useState(false);
   const [hudText, setHudText] = useState<string[]>([]);
   const [termText, setTermText] = useState<string[]>([]);
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [runKey, setRunKey] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const soundEnabledRef = useRef(true);
 
   const callsign = (site?.callsign || "BA8AKA").toUpperCase();
   const subtitleCn = "欢迎来到子谦的数字电台";
@@ -58,6 +59,7 @@ export function StationIntro() {
   const dismiss = useCallback(() => {
     if (leaving) return;
     clearTimers();
+    stopCallsignCW();
     setLeaving(true);
     try {
       sessionStorage.setItem(INTRO_SEEN_KEY, "1");
@@ -70,18 +72,22 @@ export function StationIntro() {
   }, [leaving, clearTimers]);
 
   const startIntro = useCallback(
-    (withAudio = false) => {
+    (withAudio = true) => {
       clearTimers();
+      stopCallsignCW();
       setLeaving(false);
       setHudText([]);
       setTermText([]);
+      soundEnabledRef.current = withAudio;
       setSoundEnabled(withAudio);
       setRunKey((k) => k + 1);
       setVisible(true);
 
       if (withAudio) {
         const audioTimer = window.setTimeout(() => {
-          triggerCallsignCW(callsign);
+          if (soundEnabledRef.current) {
+            triggerCallsignCW(callsign);
+          }
         }, 1150);
         timersRef.current.push(audioTimer);
       }
@@ -138,7 +144,7 @@ export function StationIntro() {
         document.documentElement.classList.remove("ba-intro-pending");
         return;
       }
-      startIntro(false);
+      startIntro(true);
     } catch {
       document.documentElement.classList.remove("ba-intro-pending");
     }
@@ -157,7 +163,7 @@ export function StationIntro() {
   useEffect(() => {
     const onReplay = (e: Event) => {
       const detail = (e as CustomEvent<{ withAudio?: boolean }>).detail;
-      startIntro(Boolean(detail?.withAudio));
+      startIntro(detail?.withAudio ?? true);
     };
     window.addEventListener("ba8aka:replay-intro", onReplay);
     return () => window.removeEventListener("ba8aka:replay-intro", onReplay);
@@ -421,11 +427,22 @@ export function StationIntro() {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setSoundEnabled(true);
-                triggerCallsignCW(callsign);
+                if (soundEnabled) {
+                  soundEnabledRef.current = false;
+                  setSoundEnabled(false);
+                  stopCallsignCW();
+                } else {
+                  soundEnabledRef.current = true;
+                  setSoundEnabled(true);
+                  triggerCallsignCW(callsign);
+                }
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-[11px] font-mono text-zinc-300 transition-colors"
-              title="播放呼号 CW 莫尔斯电码"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-mono transition-colors ${
+                soundEnabled
+                  ? "border-[var(--ba-accent-ring)] bg-[var(--ba-accent-soft)] text-zinc-100"
+                  : "border-white/15 bg-white/5 hover:bg-white/10 text-zinc-400"
+              }`}
+              title={soundEnabled ? "CW 音效已开启（点击关闭）" : "点击开启并播放 CW 呼号电码"}
             >
               {soundEnabled ? (
                 <Volume2 className="w-3.5 h-3.5 ba-accent-text" />
