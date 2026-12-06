@@ -291,6 +291,7 @@ export function OverviewClient({
         {featuredPhoto && (
           <div
             onClick={() => setLightboxOpen(true)}
+            data-cursor="zoom"
             className="md:col-span-5 bento-card rounded-2xl overflow-hidden cursor-pointer group flex flex-col"
           >
             <div className="h-44 relative overflow-hidden">

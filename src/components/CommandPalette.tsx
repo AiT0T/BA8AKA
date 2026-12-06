@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { useApp } from "./ThemeProvider";
 import { triggerCallsignCW } from "./CwButton";
 import { replayStationIntro } from "./StationIntro";
+import { toggleCustomCursorPref } from "./AmbientMotion";
 
 interface CmdItem {
   label: string;
@@ -50,6 +51,14 @@ export function CommandPalette() {
         hint: "配色",
         action: () =>
           setAccent(accent === "amber" ? "phosphor" : accent === "phosphor" ? "cobalt" : "amber"),
+      },
+      {
+        label: "切换精致无线电指针 / 系统默认指针",
+        hint: "指针",
+        action: () => {
+          const on = toggleCustomCursorPref();
+          toast(on ? "已开启 BA8AKA 无线电精致指针" : "已切换为系统默认指针");
+        },
       },
       {
         label: isAdmin ? "进入后台管理控制台（含待办 & 备份）" : "管理员登录",

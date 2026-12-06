@@ -164,6 +164,7 @@ export function LifeClient({
               <div
                 key={p.id}
                 onClick={() => setActivePhotoIndex(idx)}
+                data-cursor="zoom"
                 className="bento-card rounded-2xl overflow-hidden cursor-pointer group"
               >
                 <div className="h-56 relative overflow-hidden">
