@@ -22,7 +22,7 @@ export function CommandPalette() {
   const commands: CmdItem[] = useMemo(
     () => [
       { label: "总览 · Signal Bento 首页", hint: "/", action: () => router.push("/") },
-      { label: "技术文章 · Writing", hint: "/articles", action: () => router.push("/articles") },
+      { label: "最近文章 · Writing", hint: "/articles", action: () => router.push("/articles") },
       { label: "灵感短波 · Feed & B站", hint: "/inspirations", action: () => router.push("/inspirations") },
       { label: "作品与实验 · Projects / Demo / Stack", hint: "/craft", action: () => router.push("/craft") },
       { label: "生活相册 · EXIF 与影调分析", hint: "生活", action: () => router.push("/life?tab=album") },
@@ -60,11 +60,15 @@ export function CommandPalette() {
           toast(on ? "已开启 BA8AKA 无线电精致指针" : "已切换为系统默认指针");
         },
       },
-      {
-        label: isAdmin ? "进入后台管理控制台（含待办 & 备份）" : "管理员登录",
-        hint: isAdmin ? "/admin" : "/login",
-        action: () => router.push(isAdmin ? "/admin" : "/login"),
-      },
+      ...(isAdmin
+        ? [
+            {
+              label: "进入后台管理控制台（含待办 & 备份）",
+              hint: "/admin",
+              action: () => router.push("/admin"),
+            },
+          ]
+        : []),
     ],
     [router, site?.callsign, toast, toggleTheme, accent, setAccent, isAdmin]
   );

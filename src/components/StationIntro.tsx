@@ -128,15 +128,30 @@ export function StationIntro() {
 
   // Auto-play once per browser session on homepage (respecting reduced-motion)
   useEffect(() => {
-    if (pathname !== "/") return;
+    if (pathname !== "/") {
+      document.documentElement.classList.remove("ba-intro-pending");
+      return;
+    }
     try {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) return;
-      if (!sessionStorage.getItem(INTRO_SEEN_KEY)) {
-        startIntro(false);
+      if (reduced || sessionStorage.getItem(INTRO_SEEN_KEY)) {
+        document.documentElement.classList.remove("ba-intro-pending");
+        return;
       }
-    } catch {}
+      startIntro(false);
+    } catch {
+      document.documentElement.classList.remove("ba-intro-pending");
+    }
   }, [pathname, startIntro]);
+
+  // Lift the pre-hydration curtain once StationIntro (z-[120]) has painted
+  useEffect(() => {
+    if (!visible) return;
+    const raf = requestAnimationFrame(() => {
+      document.documentElement.classList.remove("ba-intro-pending");
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [visible]);
 
   // Listen for manual replay trigger (from ⌘K or Telemetry replay button)
   useEffect(() => {

@@ -42,8 +42,15 @@ export default async function RootLayout({
     site = await readCollection("site");
   } catch {}
 
+  const introGuardScript = `(function(){try{if(location.pathname==="/"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("ba8aka_intro_seen_v2")){document.documentElement.classList.add("ba-intro-pending");setTimeout(function(){document.documentElement.classList.remove("ba-intro-pending");},2500);}}catch(e){}})();`;
+  const introGuardStyle = `html.ba-intro-pending{background:#03060c;overflow:hidden}html.ba-intro-pending::before{content:"";position:fixed;inset:0;z-index:115;background:#03060c;pointer-events:none}`;
+
   return (
     <html lang="zh-CN" className="dark" data-accent="amber" suppressHydrationWarning>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: introGuardStyle }} />
+        <script dangerouslySetInnerHTML={{ __html: introGuardScript }} />
+      </head>
       <body className="antialiased min-h-screen">
         <ThemeProvider initialSite={site}>
           <AppShell>{children}</AppShell>

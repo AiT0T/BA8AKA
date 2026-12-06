@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Moon, QrCode, Search, ShieldCheck, Sun } from "lucide-react";
+import { Moon, QrCode, Search, Sun } from "lucide-react";
 import { useApp } from "./ThemeProvider";
 import { CwButton } from "./CwButton";
 import { CommandPalette } from "./CommandPalette";
@@ -30,7 +30,7 @@ const ACCENT_OPTIONS: { id: RadioAccent; bg: string; label: string }[] = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { theme, toggleTheme, accent, setAccent, site, isAdmin, setCmdOpen, setQrOpen } = useApp();
+  const { theme, toggleTheme, accent, setAccent, site, setCmdOpen, setQrOpen } = useApp();
   const [uptimeText, setUptimeText] = useState("—");
 
   const isAdminRoute = pathname.startsWith("/admin");
@@ -138,18 +138,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <QrCode className="w-4 h-4" />
             </button>
-
-            {/* Admin Quick Pill when authenticated */}
-            {isAdmin && (
-              <Link
-                href="/admin"
-                title="进入后台管理"
-                className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono ba-accent-soft ba-accent-text border ba-accent-border"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Admin</span>
-              </Link>
-            )}
           </div>
         </div>
       </header>
@@ -193,9 +181,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               ⌘K
             </button>
-            <Link href={isAdmin ? "/admin" : "/login"} className="hover:text-[var(--fg)]">
-              {isAdmin ? "控制台" : "Admin"}
-            </Link>
           </div>
         </div>
       </footer>

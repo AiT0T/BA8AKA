@@ -65,6 +65,21 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
+/* Pre-hydration obsidian curtain prevents 1-frame homepage flash before StationIntro mounts */
+html.ba-intro-pending {
+  background-color: #03060c;
+  overflow: hidden;
+}
+
+html.ba-intro-pending::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  background-color: #03060c;
+  pointer-events: none;
+}
+
 .ba-accent-text {
   color: var(--ba-accent);
 }
