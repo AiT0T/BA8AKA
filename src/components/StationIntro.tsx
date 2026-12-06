@@ -206,7 +206,7 @@ export function StationIntro() {
     const startTs = performance.now();
 
     const draw = (now: number) => {
-      const elapsed = (now - startTs) / 1000;
+      const elapsed = Math.max(0, (now - startTs) / 1000);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -241,9 +241,9 @@ export function StationIntro() {
 
       // 2. Wireframe Azimuthal Radio Radar on right-center (materializes 0.1s -> 1.5s)
       const radarProgress = Math.min(1, Math.max(0, (elapsed - 0.08) / 1.25));
-      const rx = w >= 768 ? w * 0.68 : w * 0.5;
-      const ry = w >= 768 ? h * 0.5 : h * 0.32;
-      const maxR = Math.min(w, h) * (w >= 768 ? 0.34 : 0.3);
+      const rx = w >= 768 ? w * 0.74 : w * 0.5;
+      const ry = w >= 768 ? h * 0.48 : h * 0.3;
+      const maxR = Math.max(40, Math.min(w, h) * (w >= 768 ? 0.32 : 0.28));
 
       ctx.save();
       ctx.translate(rx, ry);
@@ -309,18 +309,18 @@ export function StationIntro() {
       ctx.stroke();
 
       // Live RF harmonic waveform riding horizontally through radar center
-      const waveW = maxR * 1.75;
+      const waveW = maxR * 1.45;
       ctx.strokeStyle = palette.main;
-      ctx.lineWidth = 1.8;
-      ctx.globalAlpha = Math.min(1, elapsed / 0.9);
+      ctx.lineWidth = 1.65;
+      ctx.globalAlpha = Math.min(0.85, elapsed / 0.9);
       ctx.beginPath();
       for (let x = -waveW / 2; x <= waveW / 2; x += 3) {
         const norm = (x + waveW / 2) / waveW;
         const env = Math.sin(norm * Math.PI);
-        const burst = elapsed > 1.25 && elapsed < 1.48 ? 1.75 : 1;
+        const burst = elapsed > 1.25 && elapsed < 1.48 ? 1.65 : 1;
         const y =
           Math.sin(x * 0.055 + elapsed * 7.5) *
-          (maxR * 0.14 * burst) *
+          (maxR * 0.13 * burst) *
           env *
           (0.7 + 0.3 * Math.cos(x * 0.11 - elapsed * 3.2));
         if (x === -waveW / 2) ctx.moveTo(x, y);
@@ -329,11 +329,12 @@ export function StationIntro() {
       ctx.stroke();
 
       // Center core beacon + expanding pulse ring
-      const pulsePhase = (elapsed * 0.85) % 1;
+      const pulsePhase = Math.max(0, (elapsed * 0.85) % 1);
+      const pulseRadius = Math.max(1, pulsePhase * maxR);
       ctx.strokeStyle = `${palette.glow}${(1 - pulsePhase) * 0.5})`;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(0, 0, pulsePhase * maxR, 0, Math.PI * 2);
+      ctx.arc(0, 0, pulseRadius, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.fillStyle = palette.main;
@@ -443,7 +444,9 @@ export function StationIntro() {
             <div className="mt-2 h-0.5 w-16 bg-white/10 overflow-hidden rounded-full">
               <div className="intro-rule h-full w-full ba-accent-bg" />
             </div>
-            <div className="text-[10px] text-zinc-500 pt-1">{morse}</div>
+            <div className="text-[10px] tracking-[0.06em] whitespace-nowrap text-zinc-500 pt-1">
+              {morse}
+            </div>
           </div>
 
           {/* Main Layered Callsign Reveal */}
@@ -495,11 +498,18 @@ export function StationIntro() {
 
                   {/* Chrome metallic fill igniting over outline */}
                   <span
-                    className="intro-chrome-fill absolute inset-0 overflow-hidden"
+                    className="intro-chrome-fill absolute inset-0"
                     style={{ textShadow: "0 0 32px var(--ba-accent-ring)" }}
                   >
                     {callsign}
-                    <span className="intro-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/75 to-transparent" />
+                  </span>
+
+                  {/* Text-clipped diagonal metallic sheen (zero rectangular box artifact) */}
+                  <span
+                    aria-hidden="true"
+                    className="intro-sheen-text absolute inset-0 pointer-events-none select-none"
+                  >
+                    {callsign}
                   </span>
 
                   {/* Elastic 4-point Spark Star */}
