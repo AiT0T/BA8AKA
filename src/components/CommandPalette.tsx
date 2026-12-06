@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useApp } from "./ThemeProvider";
 import { triggerCallsignCW } from "./CwButton";
+import { replayStationIntro } from "./StationIntro";
 
 interface CmdItem {
   label: string;
@@ -33,6 +34,11 @@ export function CommandPalette() {
         label: `发射 ${site?.callsign || "BA8AKA"} 莫尔斯电码呼号 (CW)`,
         hint: "彩蛋",
         action: () => triggerCallsignCW(site?.callsign || "BA8AKA", toast),
+      },
+      {
+        label: "重播 BA8AKA 无线电信号入场动效（含 CW 音效）",
+        hint: "入场",
+        action: () => replayStationIntro(true),
       },
       {
         label: "切换亮色 / 暗色模式",

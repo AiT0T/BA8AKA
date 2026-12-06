@@ -130,6 +130,154 @@ body {
   border-radius: 9999px;
 }
 
+/* ==================== BA8AKA Cinematic Entrance Choreography ==================== */
+.intro-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+}
+
+.intro-vignette {
+  background: radial-gradient(
+    ellipse 85% 75% at 62% 50%,
+    transparent 15%,
+    rgba(3, 6, 12, 0.72) 72%,
+    rgba(2, 4, 9, 0.94) 100%
+  );
+}
+
+@keyframes introRuleGrow {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+.intro-rule {
+  transform-origin: left center;
+  animation: introRuleGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+@keyframes introRailDrop {
+  from { transform: scaleY(0); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+.intro-rail {
+  transform-origin: top center;
+  animation: introRailDrop 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+
+@keyframes introOrbitDraw {
+  from { stroke-dashoffset: 360; opacity: 0; }
+  12% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 0.95; }
+}
+.intro-orbit-path {
+  stroke-dasharray: 360;
+  stroke-dashoffset: 360;
+  animation: introOrbitDraw 1.05s cubic-bezier(0.25, 0.9, 0.3, 1) 0.55s both;
+}
+
+@keyframes introOutlineChar {
+  0% {
+    opacity: 0;
+    transform: translateX(-0.18em) skewX(-10deg);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(0deg);
+    filter: blur(0);
+  }
+}
+.intro-outline-char {
+  display: inline-block;
+  color: transparent;
+  -webkit-text-stroke: 1.4px rgba(248, 250, 252, 0.72);
+  animation: introOutlineChar 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(0.75s + var(--i) * 65ms) both;
+}
+
+@keyframes introFillIgnite {
+  0% { opacity: 0; filter: blur(6px) brightness(1.8); }
+  55% { opacity: 1; filter: blur(0) brightness(1.25); }
+  100% { opacity: 1; filter: blur(0) brightness(1); }
+}
+.intro-chrome-fill {
+  background: linear-gradient(180deg, #ffffff 0%, #fde68a 48%, #f8fafc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: introFillIgnite 0.6s ease-out 1.32s both;
+}
+
+@keyframes introSheenSweep {
+  0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  20% { opacity: 0.9; }
+  80% { opacity: 0.9; }
+  100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+}
+.intro-sheen {
+  animation: introSheenSweep 1.1s cubic-bezier(0.25, 0.8, 0.25, 1) 1.72s both;
+}
+
+@keyframes introStreak {
+  0% { transform: scaleX(0); opacity: 0; transform-origin: left; }
+  35% { transform: scaleX(1); opacity: 1; transform-origin: left; }
+  100% { transform: scaleX(0); opacity: 0; transform-origin: right; }
+}
+.intro-streak {
+  animation: introStreak 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.95s both;
+}
+
+@keyframes introSparkPop {
+  0% { transform: scale(0) rotate(-35deg); opacity: 0; }
+  70% { transform: scale(1.22) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.intro-spark {
+  animation: introSparkPop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 1.5s both;
+}
+
+@keyframes introSubChar {
+  from {
+    opacity: 0;
+    transform: translateY(0.38em);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+.intro-sub-char {
+  display: inline-block;
+  animation: introSubChar 0.42s cubic-bezier(0.22, 1, 0.36, 1) calc(1.55s + var(--i) * 38ms) both;
+}
+
+@keyframes introTrackingContract {
+  from { opacity: 0; letter-spacing: 0.82em; filter: blur(3px); }
+  to { opacity: 0.72; letter-spacing: 0.34em; filter: blur(0); }
+}
+.intro-en-sub {
+  animation: introTrackingContract 0.75s cubic-bezier(0.22, 1, 0.36, 1) 1.7s both;
+}
+
+@keyframes introGlitchExit {
+  0% { opacity: 1; transform: scale(1); filter: blur(0); }
+  30% { opacity: 0.92; transform: scale(1.015) skewX(1.2deg); filter: blur(1px) contrast(1.2); }
+  100% { opacity: 0; transform: scale(1.04); filter: blur(10px); }
+}
+.intro-leaving {
+  animation: introGlitchExit 0.55s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.intro-chamfer {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
 /* Crisp Markdown Prose */
 .ba-prose h1, .ba-prose h2, .ba-prose h3 {
   color: var(--fg);

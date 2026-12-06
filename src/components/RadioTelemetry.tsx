@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "./ThemeProvider";
 import { encodeMorse, triggerCallsignCW } from "./CwButton";
+import { replayStationIntro } from "./StationIntro";
 import { calculateUptime } from "@/lib/utils";
 
 interface RadioTelemetryProps {
@@ -237,7 +238,17 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
             ONLINE {onlineCount}
           </span>
         </div>
-        <span className="ba-accent-text tabular-nums shrink-0">{clock}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => replayStationIntro(true)}
+            title="重播炫酷入场动效（带 CW 呼号电码）"
+            className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[10px] text-[var(--muted)] hover:ba-accent-text hover:ba-accent-border transition-colors"
+          >
+            ✦ INTRO
+          </button>
+          <span className="ba-accent-text tabular-nums">{clock}</span>
+        </div>
       </div>
 
       {/* Interactive Oscilloscope Panel */}
