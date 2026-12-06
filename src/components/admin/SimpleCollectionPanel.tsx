@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Plus, Trash2 } from "lucide-react";
+import { Check, Edit3, Plus, Save, Trash2, X } from "lucide-react";
 import { useApp } from "@/components/ThemeProvider";
 import { UploadButton } from "./UploadButton";
 
@@ -26,11 +26,13 @@ export interface CollectionPanelConfig {
   badgeKey?: string;
   approveToggle?: boolean;
   transformPayload?: (values: Record<string, string>) => Record<string, unknown>;
+  toFormValues?: (item: Record<string, unknown>) => Record<string, string>;
 }
 
 export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfig }) {
   const { toast } = useApp();
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const makeInitialForm = useCallback(() => {
@@ -51,6 +53,7 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
   const [form, setForm] = useState<Record<string, string>>(makeInitialForm);
 
   useEffect(() => {
+    setEditingId(null);
     setForm(makeInitialForm());
   }, [makeInitialForm]);
 
@@ -67,6 +70,35 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
   useEffect(() => {
     load();
   }, [load]);
+
+  const startEdit = (item: Record<string, unknown>) => {
+    const id = String(item.id || "");
+    if (!id) return;
+    let nextForm: Record<string, string>;
+    if (config.toFormValues) {
+      nextForm = { ...makeInitialForm(), ...config.toFormValues(item) };
+    } else {
+      nextForm = makeInitialForm();
+      for (const f of config.fields) {
+        const val = item[f.name];
+        if (Array.isArray(val)) {
+          nextForm[f.name] = val.join(", ");
+        } else if (val !== undefined && val !== null) {
+          nextForm[f.name] = String(val);
+        } else {
+          nextForm[f.name] = "";
+        }
+      }
+    }
+    setEditingId(id);
+    setForm(nextForm);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm(makeInitialForm());
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,18 +124,20 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
         }
       }
 
+      const isEdit = Boolean(editingId);
       const res = await fetch(config.endpoint, {
-        method: "POST",
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(isEdit ? { ...payload, id: editingId } : payload),
       });
       const data = await res.json();
       if (data.success) {
-        toast("添加成功");
+        toast(isEdit ? "记录已更新" : "添加成功");
+        setEditingId(null);
         setForm(makeInitialForm());
         await load();
       } else {
-        toast(data.error || "添加失败");
+        toast(data.error || (isEdit ? "更新失败" : "添加失败"));
       }
     } finally {
       setSaving(false);
@@ -115,6 +149,7 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
     await fetch(`${config.endpoint}?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
+    if (editingId === id) cancelEdit();
     toast("已删除");
     await load();
   };
@@ -141,8 +176,27 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
         <p className="text-xs text-[var(--muted)]">{config.subtitle}</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bento-card rounded-2xl p-4 space-y-3 text-xs">
-        <div className="font-mono ba-accent-text font-semibold">新增记录</div>
+      <form
+        onSubmit={handleSubmit}
+        className={`bento-card rounded-2xl p-4 space-y-3 text-xs ${
+          editingId ? "ba-accent-border" : ""
+        }`}
+      >
+        <div className="flex items-center justify-between">
+          <span className="font-mono ba-accent-text font-semibold">
+            {editingId ? "正在编辑记录" : "新增记录"}
+          </span>
+          {editingId && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted)] hover:text-[var(--fg)]"
+            >
+              <X className="w-3.5 h-3.5" /> 取消编辑
+            </button>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {config.fields.map((f) => {
             const spanFull = f.type === "textarea" || f.type === "image";
@@ -206,7 +260,8 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
           disabled={saving}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--fg)] text-[var(--bg)]"
         >
-          <Plus className="w-3.5 h-3.5" /> {saving ? "提交中..." : "添加"}
+          {editingId ? <Save className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+          {saving ? "保存中..." : editingId ? "保存修改" : "添加"}
         </button>
       </form>
 
@@ -220,7 +275,9 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
             return (
               <div
                 key={id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  editingId === id ? "ba-accent-soft" : ""
+                }`}
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -258,6 +315,13 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
                       {item.isApproved ? "下架" : "通过"}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => startEdit(item)}
+                    className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs inline-flex items-center gap-1 hover:ba-accent-border"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> 编辑
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(id)}

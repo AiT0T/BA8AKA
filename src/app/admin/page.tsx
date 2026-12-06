@@ -72,6 +72,18 @@ const PANEL_CONFIGS: Record<
       { name: "biliTitle", label: "B 站视频标题（可选）", placeholder: "视频展示名称" },
       { name: "imageUrl", label: "配图（可选）", type: "image" },
     ],
+    toFormValues: (item) => {
+      const bili = item.bilibili as { bvid?: string; title?: string } | undefined;
+      const imgs = Array.isArray(item.images) ? item.images : [];
+      return {
+        title: String(item.title || ""),
+        content: String(item.content || ""),
+        tags: Array.isArray(item.tags) ? item.tags.join(", ") : "",
+        bvid: bili?.bvid || "",
+        biliTitle: bili?.title || "",
+        imageUrl: imgs[0] ? String(imgs[0]) : "",
+      };
+    },
     transformPayload: (v) => ({
       title: v.title,
       content: v.content,
@@ -154,6 +166,17 @@ const PANEL_CONFIGS: Record<
       { name: "imageUrl", label: "配图（可选）", type: "image" },
       { name: "description", label: "旅行心得", type: "textarea", required: true },
     ],
+    toFormValues: (item) => ({
+      title: String(item.title || ""),
+      destination: String(item.destination || ""),
+      date: String(item.date || ""),
+      weather: String(item.weather || ""),
+      transportation: String(item.transportation || ""),
+      rating: String(item.rating ?? 5),
+      tags: Array.isArray(item.tags) ? item.tags.join(", ") : "",
+      imageUrl: Array.isArray(item.images) && item.images[0] ? String(item.images[0]) : "",
+      description: String(item.description || ""),
+    }),
     transformPayload: (v) => ({
       title: v.title,
       destination: v.destination,
@@ -165,7 +188,7 @@ const PANEL_CONFIGS: Record<
         .split(/[,，]/)
         .map((s) => s.trim())
         .filter(Boolean),
-      images: v.imageUrl ? [v.imageUrl] : [],
+      ...(v.imageUrl ? { images: [v.imageUrl] } : {}),
       description: v.description,
     }),
   },

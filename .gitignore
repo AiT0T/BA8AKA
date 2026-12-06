@@ -9,5 +9,6 @@ data/
 public/uploads/
 *.log
 *.tgz
+tsconfig.tsbuildinfo
 .DS_Store
 Thumbs.db

@@ -3,17 +3,27 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { Photo } from "@/types/content";
-import { X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
+import { ossImageUrl } from "@/lib/media";
 
 export function PhotoArtwork({
   photo,
+  width = 960,
   className = "w-full h-full object-cover",
 }: {
   photo: Photo;
+  width?: number;
   className?: string;
 }) {
   if (photo.src) {
-    return <img src={photo.src} alt={photo.title} className={className} loading="lazy" />;
+    return (
+      <img
+        src={ossImageUrl(photo.src, width)}
+        alt={photo.title}
+        className={className}
+        loading="lazy"
+      />
+    );
   }
   const [c1, c2, c3] = photo.palette || ["#1e293b", "#b45309", "#fbbf24"];
   const gradId = `ba-photo-grad-${photo.id.replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -49,43 +59,99 @@ export function PhotoArtwork({
 }
 
 export function PhotoLightbox({
-  photo,
+  photos,
+  activeIndex,
+  onNavigate,
   onClose,
 }: {
-  photo: Photo | null;
+  photos: Photo[];
+  activeIndex: number;
+  onNavigate?: (nextIndex: number) => void;
   onClose: () => void;
 }) {
+  const isOpen = activeIndex >= 0 && activeIndex < photos.length;
+  const photo = isOpen ? photos[activeIndex] : null;
+  const canNavigate = photos.length > 1 && Boolean(onNavigate);
+
   useEffect(() => {
-    if (!photo) return;
+    if (!isOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+      } else if (e.key === "ArrowLeft" && canNavigate && onNavigate) {
+        onNavigate((activeIndex - 1 + photos.length) % photos.length);
+      } else if (e.key === "ArrowRight" && canNavigate && onNavigate) {
+        onNavigate((activeIndex + 1) % photos.length);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [photo, onClose]);
+  }, [isOpen, activeIndex, photos.length, canNavigate, onNavigate, onClose]);
 
   if (!photo || typeof document === "undefined") return null;
+
   const hist = photo.tone?.histogram || [];
   const maxH = Math.max(1, ...hist);
 
+  const goPrev = () => {
+    if (canNavigate && onNavigate) {
+      onNavigate((activeIndex - 1 + photos.length) % photos.length);
+    }
+  };
+  const goNext = () => {
+    if (canNavigate && onNavigate) {
+      onNavigate((activeIndex + 1) % photos.length);
+    }
+  };
+
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4">
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
       <div className="relative z-10 w-full max-w-4xl rounded-2xl bg-[var(--bg)] border border-[var(--border)] overflow-hidden shadow-2xl fade-up max-h-[90vh] flex flex-col md:flex-row">
-        <div className="md:w-3/5 bg-[var(--surface-subtle)] flex items-center justify-center p-4 sm:p-6 min-h-[240px]">
-          <div className="w-full h-full max-h-[65vh] rounded-xl overflow-hidden border border-[var(--border)]">
-            <PhotoArtwork photo={photo} className="w-full h-full object-contain max-h-[65vh]" />
+        {/* Image Stage */}
+        <div className="md:w-3/5 bg-[var(--surface-subtle)] flex items-center justify-center p-4 sm:p-6 min-h-[240px] relative group">
+          <div className="w-full h-full max-h-[65vh] rounded-xl overflow-hidden border border-[var(--border)] flex items-center justify-center bg-black/20">
+            <PhotoArtwork
+              photo={photo}
+              width={2000}
+              className="w-full h-full object-contain max-h-[65vh]"
+            />
           </div>
+
+          {canNavigate && (
+            <>
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="上一张"
+                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/15 transition-all"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="下一张"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/15 transition-all"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/60 text-white text-xs font-mono">
+                {activeIndex + 1} / {photos.length} · ← / →
+              </div>
+            </>
+          )}
         </div>
 
+        {/* Metadata & Tone Sidebar */}
         <div className="md:w-2/5 p-5 border-t md:border-t-0 md:border-l border-[var(--border)] overflow-y-auto space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -97,6 +163,7 @@ export function PhotoLightbox({
             <button
               type="button"
               onClick={onClose}
+              aria-label="关闭灯箱"
               className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface)]"
             >
               <X className="w-4 h-4" />
@@ -158,6 +225,20 @@ export function PhotoLightbox({
                   <div>高光 {photo.tone.high}%</div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {photo.src && (
+            <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs">
+              <span className="text-[var(--muted)] font-mono">OSS WebP 高清预览</span>
+              <a
+                href={photo.src}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 ba-accent-text hover:underline font-mono"
+              >
+                查看原图 <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
           )}
         </div>

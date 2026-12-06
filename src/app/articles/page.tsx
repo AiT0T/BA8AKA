@@ -9,8 +9,25 @@ export const metadata = {
 
 export default async function ArticlesPage() {
   const articles = (await readCollection("articles"))
-    .filter((a) => a.status === "published")
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    .filter((a) => a.status === "published" && !a.isAdminOnly)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((a) => ({
+      id: a.id,
+      title: a.title,
+      summary: a.summary,
+      category: a.category,
+      tags: a.tags,
+      cover: a.cover,
+      externalUrl: a.externalUrl,
+      sourceType: a.sourceType,
+      status: a.status,
+      views: a.views,
+      likes: a.likes,
+      readTime: a.readTime,
+      createdAt: a.createdAt,
+      updatedAt: a.updatedAt,
+      content: "", // Stripped on list page to keep RSC payload ultra-lean
+    }));
 
   return <ArticlesClient articles={articles} />;
 }

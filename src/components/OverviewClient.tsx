@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
-import type { Article, Inspiration, Photo, ProjectItem } from "@/types/content";
+import type {
+  Inspiration,
+  Photo,
+  ProjectItem,
+  StackItem,
+  WorkspaceItem,
+} from "@/types/content";
 import type { GithubContributionSummary } from "@/lib/github";
 import { useApp } from "./ThemeProvider";
 import { CwButton } from "./CwButton";
@@ -11,13 +17,30 @@ import { RadioTelemetry } from "./RadioTelemetry";
 import { GithubHeatmap } from "./GithubHeatmap";
 import { PhotoArtwork, PhotoLightbox } from "./PhotoLightbox";
 import { formatDateShort } from "@/lib/utils";
+import { ossImageUrl } from "@/lib/media";
 
 const LIKE_KEY = "ba8aka_liked_v2";
 
+export interface ArticleSummaryItem {
+  id: string;
+  title: string;
+  summary: string;
+  category: string;
+  tags: string[];
+  views: number;
+  likes: number;
+  readTime: string;
+  externalUrl?: string;
+  sourceType?: string;
+  createdAt: string;
+}
+
 interface OverviewClientProps {
-  articles: Article[];
+  articles: ArticleSummaryItem[];
   projects: ProjectItem[];
-  photos: Photo[];
+  stacks: StackItem[];
+  featuredGear: WorkspaceItem[];
+  featuredPhoto: Photo | null;
   inspirations: Inspiration[];
   github: GithubContributionSummary;
   counts: {
@@ -33,7 +56,9 @@ interface OverviewClientProps {
 export function OverviewClient({
   articles,
   projects,
-  photos,
+  stacks,
+  featuredGear,
+  featuredPhoto,
   inspirations,
   github,
   counts,
@@ -41,7 +66,7 @@ export function OverviewClient({
   const { site, setSite, toast } = useApp();
   const [liked, setLiked] = useState(false);
   const [liking, setLiking] = useState(false);
-  const [activePhoto, setActivePhoto] = useState<Photo | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -78,10 +103,6 @@ export function OverviewClient({
     }
   };
 
-  const featuredPhoto = photos[0];
-  const featuredProjects = projects.slice(0, 3);
-  const featuredInspirations = inspirations.slice(0, 2);
-
   return (
     <div className="space-y-8 fade-up">
       {/* Hero + Live STATION TELEMETRY */}
@@ -103,7 +124,7 @@ export function OverviewClient({
             <div className="flex items-start gap-3.5">
               {site?.author?.avatar && (
                 <img
-                  src={site.author.avatar}
+                  src={ossImageUrl(site.author.avatar, 160)}
                   alt={site.author.name || "BA8AKA"}
                   className="w-12 h-12 rounded-2xl object-cover border border-[var(--border)] shrink-0 mt-0.5 shadow-sm"
                 />
@@ -115,8 +136,8 @@ export function OverviewClient({
                   <span className="ml-1.5 text-xs font-mono px-1.5 py-0.5 rounded ba-accent-soft ba-accent-text">
                     {site.author.bio}
                   </span>
-                ) : null}
-                {" "}（GitHub{" "}
+                ) : null}{" "}
+                （GitHub{" "}
                 <a
                   href={`https://github.com/${site?.githubUsername || "AiT0T"}`}
                   target="_blank"
@@ -151,7 +172,7 @@ export function OverviewClient({
                 href="/craft"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--bg)] hover:ba-accent-border transition-colors"
               >
-                浏览作品 & Demo →
+                浏览作品 & 技术栈 →
               </Link>
             </div>
 
@@ -186,19 +207,20 @@ export function OverviewClient({
           <GithubHeatmap username={site?.githubUsername || "AiT0T"} initialData={github} />
         </div>
 
-        {/* Featured Craft */}
-        <div className="md:col-span-5 bento-card rounded-2xl p-5 flex flex-col justify-between gap-3">
+        {/* Balanced Craft + Gear/Stack Bento Card */}
+        <div className="md:col-span-5 bento-card rounded-2xl p-5 flex flex-col justify-between gap-3.5">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-xs font-mono text-[var(--muted)]">CRAFT & LAB</div>
-              <h2 className="text-base font-semibold mt-0.5">正在折腾的作品</h2>
+              <div className="text-xs font-mono text-[var(--muted)]">CRAFT & TOOLBELT</div>
+              <h2 className="text-base font-semibold mt-0.5">作品与常用工具</h2>
             </div>
             <Link href="/craft" className="text-xs ba-accent-text hover:underline">
               全部 →
             </Link>
           </div>
+
           <div className="space-y-2">
-            {featuredProjects.map((p) => (
+            {projects.map((p) => (
               <Link
                 key={p.id}
                 href="/craft"
@@ -221,17 +243,49 @@ export function OverviewClient({
                 </span>
               </Link>
             ))}
+
+            {/* Fill Bento gracefully with radio/desk gear when projects < 3 */}
+            {projects.length < 3 &&
+              featuredGear.slice(0, 3 - projects.length).map((g) => (
+                <Link
+                  key={g.id}
+                  href="/life?tab=workspace"
+                  className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 hover:ba-accent-border transition-colors flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium truncate">{g.name}</div>
+                    <div className="text-xs text-[var(--muted)] truncate">{g.specs}</div>
+                  </div>
+                  <span className="shrink-0 text-[11px] font-mono px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted)]">
+                    EDC
+                  </span>
+                </Link>
+              ))}
           </div>
+
+          {stacks.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border)]">
+              {stacks.map((s) => (
+                <Link
+                  key={s.id}
+                  href="/craft"
+                  className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)] text-[var(--muted)] hover:ba-accent-text transition-colors"
+                >
+                  {s.name}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Featured EXIF Photo */}
+        {/* Featured EXIF/Tone Photo */}
         {featuredPhoto && (
           <div
-            onClick={() => setActivePhoto(featuredPhoto)}
+            onClick={() => setLightboxOpen(true)}
             className="md:col-span-5 bento-card rounded-2xl overflow-hidden cursor-pointer group flex flex-col"
           >
             <div className="h-44 relative overflow-hidden">
-              <PhotoArtwork photo={featuredPhoto} />
+              <PhotoArtwork photo={featuredPhoto} width={960} />
               <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
                 <span className="px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-xs text-white text-xs font-medium truncate">
                   {featuredPhoto.title}
@@ -246,16 +300,16 @@ export function OverviewClient({
             <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
               <div className="text-xs font-mono text-[var(--muted)] truncate">
                 {[
+                  featuredPhoto.location,
+                  featuredPhoto.date,
                   featuredPhoto.exif?.focalLength,
                   featuredPhoto.exif?.aperture,
-                  featuredPhoto.exif?.shutterSpeed,
-                  featuredPhoto.exif?.iso,
                 ]
                   .filter(Boolean)
-                  .join(" · ") || featuredPhoto.location}
+                  .join(" · ")}
               </div>
               <div className="flex items-center justify-between text-xs pt-2 border-t border-[var(--border)]">
-                <span className="text-[var(--muted)]">生活相册 · 含 EXIF 与影调分析</span>
+                <span className="text-[var(--muted)]">生活相册 · 共 {counts.photos} 张影像</span>
                 <span className="ba-accent-text group-hover:underline">查看直方图 →</span>
               </div>
             </div>
@@ -274,7 +328,7 @@ export function OverviewClient({
             </Link>
           </div>
           <div className="space-y-2.5">
-            {featuredInspirations.map((item) => (
+            {inspirations.map((item) => (
               <Link
                 key={item.id}
                 href="/inspirations"
@@ -348,7 +402,7 @@ export function OverviewClient({
         </div>
 
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden">
-          {articles.slice(0, 6).map((a) => (
+          {articles.map((a) => (
             <Link
               key={a.id}
               href={`/articles/${a.id}`}
@@ -359,6 +413,11 @@ export function OverviewClient({
                   <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted)]">
                     {a.category}
                   </span>
+                  {a.externalUrl && (
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text">
+                      {a.sourceType === "wechat" ? "微信 ↗" : "飞书 ↗"}
+                    </span>
+                  )}
                   <h3 className="text-sm font-semibold group-hover:ba-accent-text transition-colors">
                     {a.title}
                   </h3>
@@ -374,7 +433,11 @@ export function OverviewClient({
         </div>
       </section>
 
-      <PhotoLightbox photo={activePhoto} onClose={() => setActivePhoto(null)} />
+      <PhotoLightbox
+        photos={featuredPhoto ? [featuredPhoto] : []}
+        activeIndex={lightboxOpen ? 0 : -1}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 }

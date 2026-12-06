@@ -10,6 +10,7 @@ import type {
   WorkspaceItem,
 } from "@/types/content";
 import { PhotoArtwork, PhotoLightbox } from "./PhotoLightbox";
+import { ossImageUrl } from "@/lib/media";
 
 type LifeTab = "album" | "travel" | "fitness" | "workspace" | "timeline";
 
@@ -40,7 +41,9 @@ export function LifeClient({
   const validTab = SUB_TABS.some((t) => t.id === paramTab) ? (paramTab as LifeTab) : "album";
 
   const [tab, setTab] = useState<LifeTab>(validTab);
-  const [activePhoto, setActivePhoto] = useState<Photo | null>(null);
+  const [toneFilter, setToneFilter] = useState("全部");
+  const [locationFilter, setLocationFilter] = useState("全部");
+  const [activePhotoIndex, setActivePhotoIndex] = useState(-1);
 
   useEffect(() => {
     setTab(validTab);
@@ -50,6 +53,27 @@ export function LifeClient({
     setTab(next);
     router.replace(`/life?tab=${next}`, { scroll: false });
   };
+
+  // Album tone & location facets
+  const toneTypes = useMemo(() => {
+    const s = new Set(photos.map((p) => p.tone?.type).filter(Boolean) as string[]);
+    return ["全部", ...Array.from(s)];
+  }, [photos]);
+
+  const locations = useMemo(() => {
+    const s = new Set(photos.map((p) => p.location).filter(Boolean));
+    return ["全部", ...Array.from(s)];
+  }, [photos]);
+
+  const filteredPhotos = useMemo(
+    () =>
+      photos.filter(
+        (p) =>
+          (toneFilter === "全部" || p.tone?.type === toneFilter) &&
+          (locationFilter === "全部" || p.location === locationFilter)
+      ),
+    [photos, toneFilter, locationFilter]
+  );
 
   // Group fitness records by YYYY-MM
   const fitnessByMonth = useMemo(() => {
@@ -90,37 +114,83 @@ export function LifeClient({
       </div>
 
       {tab === "album" && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {photos.map((p) => (
-            <div
-              key={p.id}
-              onClick={() => setActivePhoto(p)}
-              className="bento-card rounded-2xl overflow-hidden cursor-pointer group"
-            >
-              <div className="h-56 relative overflow-hidden">
-                <PhotoArtwork photo={p} />
-                {p.tone && (
-                  <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-xs text-white text-xs font-mono">
-                    {p.tone.type}
-                  </div>
-                )}
-              </div>
-              <div className="p-4 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-semibold text-sm truncate">{p.title}</h3>
-                  <span className="text-xs text-[var(--muted)] shrink-0">{p.location}</span>
-                </div>
-                <div className="flex items-center justify-between text-xs font-mono text-[var(--muted)]">
-                  <span>
-                    {[p.exif?.aperture, p.exif?.shutterSpeed, p.exif?.iso]
-                      .filter(Boolean)
-                      .join(" · ") || p.date}
-                  </span>
-                  <span className="ba-accent-text group-hover:underline">影调详情 →</span>
-                </div>
-              </div>
+        <div className="space-y-4">
+          {/* Tone & Location Filters */}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <span className="font-mono text-[var(--muted)] mr-1">影调:</span>
+              {toneTypes.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setToneFilter(t);
+                    setActivePhotoIndex(-1);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg border whitespace-nowrap ${
+                    toneFilter === t
+                      ? "ba-accent-soft ba-accent-border ba-accent-text"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
             </div>
-          ))}
+
+            {locations.length > 2 && (
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[var(--muted)]">地点:</span>
+                <select
+                  value={locationFilter}
+                  onChange={(e) => {
+                    setLocationFilter(e.target.value);
+                    setActivePhotoIndex(-1);
+                  }}
+                  className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs outline-none"
+                >
+                  {locations.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {filteredPhotos.map((p, idx) => (
+              <div
+                key={p.id}
+                onClick={() => setActivePhotoIndex(idx)}
+                className="bento-card rounded-2xl overflow-hidden cursor-pointer group"
+              >
+                <div className="h-56 relative overflow-hidden">
+                  <PhotoArtwork photo={p} width={960} />
+                  {p.tone && (
+                    <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-xs text-white text-xs font-mono">
+                      {p.tone.type}
+                    </div>
+                  )}
+                </div>
+                <div className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-semibold text-sm truncate">{p.title}</h3>
+                    <span className="text-xs text-[var(--muted)] shrink-0">{p.location}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-mono text-[var(--muted)]">
+                    <span>
+                      {[p.exif?.aperture, p.exif?.shutterSpeed, p.exif?.iso]
+                        .filter(Boolean)
+                        .join(" · ") || p.date}
+                    </span>
+                    <span className="ba-accent-text group-hover:underline">影调详情 →</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -149,11 +219,15 @@ export function LifeClient({
                   {t.description}
                 </p>
                 {t.images && t.images.length > 0 && (
-                  <div className={`grid gap-2 mt-2 ${t.images.length > 1 ? "grid-cols-3" : "grid-cols-1"}`}>
+                  <div
+                    className={`grid gap-2 mt-2 ${
+                      t.images.length > 1 ? "grid-cols-3" : "grid-cols-1"
+                    }`}
+                  >
                     {t.images.slice(0, 6).map((img, idx) => (
                       <a key={idx} href={img} target="_blank" rel="noopener noreferrer">
                         <img
-                          src={img}
+                          src={ossImageUrl(img, t.images.length > 1 ? 480 : 960)}
                           alt={`${t.title}-${idx + 1}`}
                           className={`w-full object-cover rounded-lg border border-[var(--border)] hover:opacity-90 transition-opacity ${
                             t.images.length > 1 ? "h-20" : "h-40"
@@ -188,9 +262,8 @@ export function LifeClient({
       {tab === "fitness" && (
         <div className="space-y-4">
           {fitnessByMonth.map(([month, records]) => {
-            const totalKm = Math.round(
-              records.reduce((s, r) => s + (r.distanceKm || 0), 0) * 10
-            ) / 10;
+            const totalKm =
+              Math.round(records.reduce((s, r) => s + (r.distanceKm || 0), 0) * 10) / 10;
             return (
               <div key={month} className="bento-card rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
@@ -279,7 +352,12 @@ export function LifeClient({
         </div>
       )}
 
-      <PhotoLightbox photo={activePhoto} onClose={() => setActivePhoto(null)} />
+      <PhotoLightbox
+        photos={filteredPhotos}
+        activeIndex={activePhotoIndex}
+        onNavigate={(next) => setActivePhotoIndex(next)}
+        onClose={() => setActivePhotoIndex(-1)}
+      />
     </div>
   );
 }

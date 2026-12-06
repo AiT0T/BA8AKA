@@ -7,6 +7,7 @@ const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const PUBLIC_WRITE_RULES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^\/api\/auth$/, methods: ["POST", "DELETE"] },
   { pattern: /^\/api\/site$/, methods: ["PATCH"] },
+  { pattern: /^\/api\/presence$/, methods: ["POST"] },
   { pattern: /^\/api\/articles\/[^/]+\/stats$/, methods: ["POST"] },
   { pattern: /^\/api\/inspirations\/[^/]+\/like$/, methods: ["POST"] },
   { pattern: /^\/api\/friends\/submit$/, methods: ["POST"] },

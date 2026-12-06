@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Plus, Rss, X } from "lucide-react";
 import type { BookmarkItem, FriendItem } from "@/types/content";
 import { useApp } from "./ThemeProvider";
+import { ossImageUrl } from "@/lib/media";
 
 export function IndexClient({
   bookmarks,
@@ -136,12 +137,26 @@ export function IndexClient({
               rel="noopener noreferrer"
               className="bento-card rounded-2xl p-4 flex items-start justify-between gap-3"
             >
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold">{f.name}</span>
-                  <span className="text-xs text-[var(--muted)]">· {f.role}</span>
+              <div className="flex items-start gap-3 min-w-0">
+                {f.avatar ? (
+                  <img
+                    src={ossImageUrl(f.avatar, 128)}
+                    alt={f.name}
+                    className="w-10 h-10 rounded-xl object-cover border border-[var(--border)] shrink-0 mt-0.5"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-xl ba-accent-soft ba-accent-text border ba-accent-border font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                    {f.name.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold">{f.name}</span>
+                    <span className="text-xs text-[var(--muted)]">· {f.role}</span>
+                  </div>
+                  <p className="text-xs text-[var(--muted)] line-clamp-2">{f.description}</p>
                 </div>
-                <p className="text-xs text-[var(--muted)]">{f.description}</p>
               </div>
               {f.tag && (
                 <span className="shrink-0 text-xs font-mono px-2 py-0.5 rounded ba-accent-soft ba-accent-text">

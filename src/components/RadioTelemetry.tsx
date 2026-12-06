@@ -10,11 +10,29 @@ interface RadioTelemetryProps {
   photoCount: number;
 }
 
+interface BandPreset {
+  id: string;
+  freq: string;
+  mode: string;
+  waveFreq: number;
+  waveSpeed: number;
+  harmonic: number;
+  baseS: number;
+}
+
+const BANDS: BandPreset[] = [
+  { id: "hf", freq: "7.050 MHz", mode: "HF·LSB", waveFreq: 0.032, waveSpeed: 0.048, harmonic: 0.06, baseS: 5 },
+  { id: "sat", freq: "145.800 MHz", mode: "SAT·FM", waveFreq: 0.052, waveSpeed: 0.068, harmonic: 0.095, baseS: 6 },
+  { id: "uv", freq: "438.500 MHz", mode: "UV·DMR", waveFreq: 0.078, waveSpeed: 0.092, harmonic: 0.13, baseS: 7 },
+];
+
 export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps) {
   const { site, toast } = useApp();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [clock, setClock] = useState("--:--:-- CST");
   const [uptimeDays, setUptimeDays] = useState(0);
+  const [onlineCount, setOnlineCount] = useState<number>(1);
+  const [bandIdx, setBandIdx] = useState<number>(1);
   const [txState, setTxState] = useState<{ active: boolean; keying: boolean }>({
     active: false,
     keying: false,
@@ -22,6 +40,10 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
 
   const txRef = useRef(txState);
   txRef.current = txState;
+
+  const band = BANDS[bandIdx];
+  const bandRef = useRef(band);
+  bandRef.current = band;
 
   const callsign = site?.callsign || "BA8AKA";
   const morse = encodeMorse(callsign);
@@ -39,6 +61,57 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [site?.createdAt]);
+
+  // Lightweight live presence heartbeat (zero extra daemon)
+  useEffect(() => {
+    let sid = "";
+    try {
+      sid = sessionStorage.getItem("ba8aka_sid") || "";
+      if (!sid) {
+        sid = `s_${Math.random().toString(36).slice(2, 10)}`;
+        sessionStorage.setItem("ba8aka_sid", sid);
+      }
+    } catch {
+      sid = `s_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    const ping = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const res = await fetch("/api/presence", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sid }),
+        });
+        const data = await res.json();
+        if (data.success && typeof data.online === "number") {
+          setOnlineCount(data.online);
+        }
+      } catch {}
+    };
+
+    ping();
+    const timer = setInterval(ping, 25_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") ping();
+    };
+    const onLeave = () => {
+      try {
+        navigator.sendBeacon(
+          "/api/presence",
+          new Blob([JSON.stringify({ sid, leave: true })], { type: "application/json" })
+        );
+      } catch {}
+    };
+
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pagehide", onLeave);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pagehide", onLeave);
+    };
+  }, []);
 
   // Listen to CW transmission keying events
   useEffect(() => {
@@ -60,10 +133,11 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
     let rafId = 0;
     let phase = 0;
     let smoothAmp = 0.17;
+    let smoothFreq = BANDS[1].waveFreq;
 
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
+      if (rect.width > 0 && rect.height > 0 && document.visibilityState !== "hidden") {
         const dpr = window.devicePixelRatio || 1;
         const targetW = Math.round(rect.width * dpr);
         const targetH = Math.round(rect.height * dpr);
@@ -81,10 +155,10 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
 
         ctx.clearRect(0, 0, w, h);
 
-        // Subtle oscilloscope graticule grid
+        // Oscilloscope graticule
         ctx.strokeStyle = border;
         ctx.lineWidth = 1;
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.5;
         ctx.beginPath();
         ctx.moveTo(0, h / 2);
         ctx.lineTo(w, h / 2);
@@ -95,40 +169,41 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
         }
         ctx.stroke();
 
-        // Smooth envelope transition between standby RX and CW TX dit/dah keying
+        const b = bandRef.current;
         const targetAmp = txRef.current.keying
-          ? 0.41
+          ? 0.42
           : txRef.current.active
           ? 0.08
-          : 0.17;
-        smoothAmp += (targetAmp - smoothAmp) * 0.22;
+          : 0.18;
+        const targetFreq = txRef.current.keying ? 0.12 : b.waveFreq;
+        smoothAmp += (targetAmp - smoothAmp) * 0.2;
+        smoothFreq += (targetFreq - smoothFreq) * 0.12;
 
-        const freq = txRef.current.keying ? 0.115 : 0.042;
-        const speed = txRef.current.keying ? 0.28 : 0.058;
+        const speed = txRef.current.keying ? 0.28 : b.waveSpeed;
 
-        // Soft glow trace
+        // Soft phosphor glow trace
         ctx.globalAlpha = 0.24;
         ctx.strokeStyle = accent;
         ctx.lineWidth = 5;
         ctx.beginPath();
         for (let x = 0; x <= w; x += 2) {
           const env = Math.sin((x / w) * Math.PI);
-          const harmonic = 0.78 + 0.22 * Math.cos(x * 0.085 - phase * 0.55);
-          const y = h / 2 + Math.sin(x * freq + phase) * (h * smoothAmp) * env * harmonic;
+          const harmonic = 0.78 + 0.22 * Math.cos(x * b.harmonic - phase * 0.55);
+          const y = h / 2 + Math.sin(x * smoothFreq + phase) * (h * smoothAmp) * env * harmonic;
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
 
-        // Crisp core carrier trace
+        // Crisp carrier trace
         ctx.globalAlpha = 1;
         ctx.strokeStyle = accent;
         ctx.lineWidth = 1.85;
         ctx.beginPath();
         for (let x = 0; x <= w; x += 2) {
           const env = Math.sin((x / w) * Math.PI);
-          const harmonic = 0.78 + 0.22 * Math.cos(x * 0.085 - phase * 0.55);
-          const y = h / 2 + Math.sin(x * freq + phase) * (h * smoothAmp) * env * harmonic;
+          const harmonic = 0.78 + 0.22 * Math.cos(x * b.harmonic - phase * 0.55);
+          const y = h / 2 + Math.sin(x * smoothFreq + phase) * (h * smoothAmp) * env * harmonic;
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -143,11 +218,11 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  const signalBars = txState.keying ? 9 : txState.active ? 3 : 6;
+  const signalBars = txState.keying ? 9 : txState.active ? 3 : band.baseS;
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3.5 shadow-sm">
-      <div className="flex items-center justify-between text-xs font-mono">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3 shadow-sm">
+      <div className="flex items-center justify-between gap-2 text-xs font-mono">
         <div className="flex items-center gap-2">
           <span
             className={`w-2 h-2 rounded-full ${
@@ -155,8 +230,14 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
             }`}
           />
           <span className="text-[var(--muted)] tracking-wider">STATION TELEMETRY</span>
+          <span
+            title="当前实时在线页面会话数"
+            className="px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text text-[10px] tabular-nums"
+          >
+            ONLINE {onlineCount}
+          </span>
         </div>
-        <span className="ba-accent-text tabular-nums">{clock}</span>
+        <span className="ba-accent-text tabular-nums shrink-0">{clock}</span>
       </div>
 
       {/* Interactive Oscilloscope Panel */}
@@ -170,9 +251,8 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
         <div className="flex items-center justify-between text-xs font-mono text-[var(--muted)] pt-2 border-t border-[var(--border)]/70 mt-1.5">
           <span className="flex items-center gap-2">
             <span className={txState.active ? "ba-accent-text font-semibold" : ""}>
-              {txState.active ? "TX · 680Hz CW" : "RX · STANDBY"}
+              {txState.active ? "TX · 680Hz CW" : `RX · ${band.mode}`}
             </span>
-            {/* Mini S-Meter */}
             <span className="inline-flex items-end gap-0.5 h-3" aria-hidden="true">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((bar) => (
                 <span
@@ -185,9 +265,27 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
               ))}
             </span>
           </span>
-          <span className="truncate max-w-[48%]">{morse}</span>
+          <span className="truncate max-w-[46%]">{morse}</span>
         </div>
       </button>
+
+      {/* Subtle 3-Band Frequency Tuner */}
+      <div className="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
+        {BANDS.map((b, idx) => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => setBandIdx(idx)}
+            className={`py-1 px-2 rounded-lg border transition-colors text-center ${
+              bandIdx === idx
+                ? "ba-accent-soft ba-accent-border ba-accent-text font-semibold"
+                : "border-[var(--border)] bg-[var(--surface)]/50 text-[var(--muted)] hover:text-[var(--fg)]"
+            }`}
+          >
+            {b.freq}
+          </button>
+        ))}
+      </div>
 
       {/* Telemetry Readouts */}
       <div className="grid grid-cols-3 gap-2 text-center">

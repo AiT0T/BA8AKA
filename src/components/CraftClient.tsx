@@ -154,7 +154,9 @@ export function CraftClient({
                     {s.category}
                   </span>
                 </div>
-                <div className="text-xs text-[var(--muted)] mt-1">{s.role}</div>
+                <div className="text-xs text-[var(--muted)] mt-1 line-clamp-2 leading-relaxed">
+                  {s.role}
+                </div>
               </div>
             );
             return s.url ? (
