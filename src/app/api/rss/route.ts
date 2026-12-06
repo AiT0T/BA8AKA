@@ -7,7 +7,17 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const type = searchParams.get("type") === "bookmarks" ? "bookmarks" : "articles";
-  const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const forwardedHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
+  const detectedOrigin =
+    forwardedHost && !forwardedHost.startsWith("127.0.0.1") && !forwardedHost.startsWith("localhost")
+      ? `${forwardedProto}://${forwardedHost}`
+      : null;
+  const baseUrl = (
+    detectedOrigin ||
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    "https://ba8aka.com"
+  ).replace(/\/+$/, "");
   const site = await readCollection("site");
 
   const feed = new RSS({
