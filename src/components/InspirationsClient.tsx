@@ -1,16 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ExternalLink, Heart } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { ExternalLink, Heart, X } from "lucide-react";
 import type { Inspiration } from "@/types/content";
 import { BilibiliPlayer } from "./BilibiliPlayer";
 import { formatDateShort } from "@/lib/utils";
+import { ossImageUrl } from "@/lib/media";
 import { useApp } from "./ThemeProvider";
 
 export function InspirationsClient({ initialItems }: { initialItems: Inspiration[] }) {
   const { toast } = useApp();
   const [items, setItems] = useState<Inspiration[]>(initialItems);
   const [tag, setTag] = useState("全部");
+  const [zoomImg, setZoomImg] = useState<{ src: string; title: string } | null>(null);
+
+  useEffect(() => {
+    if (!zoomImg) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomImg(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomImg]);
 
   const tags = useMemo(() => {
     const s = new Set<string>();
@@ -92,13 +104,20 @@ export function InspirationsClient({ initialItems }: { initialItems: Inspiration
             {item.images && item.images.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {item.images.map((img, i) => (
-                  <img
+                  <button
                     key={i}
-                    src={img}
-                    alt={`${item.title}-${i + 1}`}
-                    className="w-full max-h-72 object-cover rounded-xl border border-[var(--border)]"
-                    loading="lazy"
-                  />
+                    type="button"
+                    onClick={() => setZoomImg({ src: img, title: item.title })}
+                    data-cursor="zoom"
+                    className="overflow-hidden rounded-xl border border-[var(--border)] block text-left group"
+                  >
+                    <img
+                      src={ossImageUrl(img, 960)}
+                      alt={`${item.title}-${i + 1}`}
+                      className="w-full max-h-72 object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      loading="lazy"
+                    />
+                  </button>
                 ))}
               </div>
             )}
@@ -144,6 +163,35 @@ export function InspirationsClient({ initialItems }: { initialItems: Inspiration
           </article>
         ))}
       </div>
+
+      {zoomImg &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={() => setZoomImg(null)}
+            className="fixed inset-0 z-[130] bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-5xl rounded-2xl border border-white/15 bg-zinc-950 overflow-hidden shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setZoomImg(null)}
+                className="absolute top-3 right-3 z-10 p-1.5 rounded-lg bg-black/60 border border-white/15 text-zinc-200 hover:text-white"
+                aria-label="关闭大图"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <img
+                src={ossImageUrl(zoomImg.src, 1800)}
+                alt={zoomImg.title}
+                className="max-h-[82vh] w-auto object-contain"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
