@@ -66,6 +66,7 @@ export function OverviewClient({
   const { site, setSite, toast } = useApp();
   const [liked, setLiked] = useState(false);
   const [liking, setLiking] = useState(false);
+  const [burst73, setBurst73] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
@@ -91,6 +92,8 @@ export function OverviewClient({
       if (data.success && data.site) {
         setSite(data.site);
         setLiked(true);
+        setBurst73(true);
+        setTimeout(() => setBurst73(false), 700);
         try {
           localStorage.setItem(LIKE_KEY, "1");
         } catch {}
@@ -155,12 +158,18 @@ export function OverviewClient({
                 type="button"
                 onClick={handleSend73}
                 disabled={liking}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
                   liked
                     ? "ba-accent-soft ba-accent-border ba-accent-text"
                     : "bg-[var(--fg)] text-[var(--bg)] border-transparent hover:opacity-90"
                 }`}
               >
+                {burst73 && (
+                  <span
+                    aria-hidden="true"
+                    className="ring-burst-73 pointer-events-none absolute inset-0 rounded-xl border-2 border-[var(--ba-accent)]"
+                  />
+                )}
                 <Heart className={`w-3.5 h-3.5 ${liked ? "fill-current" : ""}`} />
                 <span>{liked ? "已发送 73" : "发送 73 点赞"}</span>
                 <span className="font-mono tabular-nums">{site?.likeCount ?? 0}</span>
@@ -285,7 +294,11 @@ export function OverviewClient({
             className="md:col-span-5 bento-card rounded-2xl overflow-hidden cursor-pointer group flex flex-col"
           >
             <div className="h-44 relative overflow-hidden">
-              <PhotoArtwork photo={featuredPhoto} width={960} />
+              <PhotoArtwork
+                photo={featuredPhoto}
+                width={960}
+                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+              />
               <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
                 <span className="px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-xs text-white text-xs font-medium truncate">
                   {featuredPhoto.title}

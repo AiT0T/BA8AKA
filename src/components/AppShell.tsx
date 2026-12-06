@@ -9,6 +9,7 @@ import { CwButton } from "./CwButton";
 import { CommandPalette } from "./CommandPalette";
 import { QrModal } from "./QrModal";
 import { StationIntro, replayStationIntro } from "./StationIntro";
+import { AmbientMotion } from "./AmbientMotion";
 import { calculateUptime } from "@/lib/utils";
 import type { RadioAccent } from "@/types/content";
 
@@ -52,7 +53,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative">
+      <AmbientMotion />
       {/* Sticky Floating Glass Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -152,11 +154,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {children}
       </main>
 
-      <footer className="border-t border-[var(--border)] mt-12">
+      <footer className="relative z-10 border-t border-[var(--border)] mt-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--muted)]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="font-mono font-semibold text-[var(--fg)]">

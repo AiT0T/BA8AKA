@@ -167,7 +167,11 @@ export function LifeClient({
                 className="bento-card rounded-2xl overflow-hidden cursor-pointer group"
               >
                 <div className="h-56 relative overflow-hidden">
-                  <PhotoArtwork photo={p} width={960} />
+                  <PhotoArtwork
+                    photo={p}
+                    width={960}
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                  />
                   {p.tone && (
                     <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-xs text-white text-xs font-mono">
                       {p.tone.type}

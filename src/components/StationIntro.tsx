@@ -7,7 +7,7 @@ import { useApp } from "./ThemeProvider";
 import { encodeMorse, triggerCallsignCW } from "./CwButton";
 
 const INTRO_SEEN_KEY = "ba8aka_intro_seen_v2";
-const INTRO_DURATION_MS = 3550;
+const INTRO_DURATION_MS = 5200;
 
 const HUD_LINES = [
   "CARRIER LOCK",
@@ -65,7 +65,7 @@ export function StationIntro() {
     const t = window.setTimeout(() => {
       setVisible(false);
       setLeaving(false);
-    }, 560);
+    }, 630);
     timersRef.current.push(t);
   }, [leaving, clearTimers]);
 
@@ -82,13 +82,13 @@ export function StationIntro() {
       if (withAudio) {
         const audioTimer = window.setTimeout(() => {
           triggerCallsignCW(callsign);
-        }, 780);
+        }, 1150);
         timersRef.current.push(audioTimer);
       }
 
-      // Staggered peripheral HUD typing (starts at 180ms)
+      // Staggered peripheral HUD typing (relaxed pacing: 260ms -> 2.0s)
       HUD_LINES.forEach((line, idx) => {
-        const baseDelay = 180 + idx * 170;
+        const baseDelay = 260 + idx * 240;
         for (let c = 1; c <= line.length; c++) {
           const tid = window.setTimeout(() => {
             setHudText((prev) => {
@@ -96,13 +96,13 @@ export function StationIntro() {
               next[idx] = line.slice(0, c);
               return next;
             });
-          }, baseDelay + c * 22);
+          }, baseDelay + c * 28);
           timersRef.current.push(tid);
         }
       });
 
-      // Terminal boot lines typing (starts at 1780ms)
-      let termOffset = 1780;
+      // Terminal boot lines typing (2.6s -> 4.6s with breathing pause before exit)
+      let termOffset = 2650;
       TERMINAL_LINES.forEach((line, idx) => {
         for (let c = 1; c <= line.length; c++) {
           const tid = window.setTimeout(() => {
@@ -111,10 +111,10 @@ export function StationIntro() {
               next[idx] = line.slice(0, c);
               return next;
             });
-          }, termOffset + c * 15);
+          }, termOffset + c * 19);
           timersRef.current.push(tid);
         }
-        termOffset += line.length * 15 + 110;
+        termOffset += line.length * 19 + 160;
       });
 
       // Auto-dismiss smoothly into homepage
@@ -239,8 +239,8 @@ export function StationIntro() {
       }
       ctx.restore();
 
-      // 2. Wireframe Azimuthal Radio Radar on right-center (materializes 0.1s -> 1.5s)
-      const radarProgress = Math.min(1, Math.max(0, (elapsed - 0.08) / 1.25));
+      // 2. Wireframe Azimuthal Radio Radar on right-center (materializes 0.12s -> 1.85s)
+      const radarProgress = Math.min(1, Math.max(0, (elapsed - 0.12) / 1.75));
       const rx = w >= 768 ? w * 0.74 : w * 0.5;
       const ry = w >= 768 ? h * 0.48 : h * 0.3;
       const maxR = Math.max(40, Math.min(w, h) * (w >= 768 ? 0.32 : 0.28));
@@ -317,7 +317,7 @@ export function StationIntro() {
       for (let x = -waveW / 2; x <= waveW / 2; x += 3) {
         const norm = (x + waveW / 2) / waveW;
         const env = Math.sin(norm * Math.PI);
-        const burst = elapsed > 1.25 && elapsed < 1.48 ? 1.65 : 1;
+        const burst = elapsed > 1.9 && elapsed < 2.18 ? 1.65 : 1;
         const y =
           Math.sin(x * 0.055 + elapsed * 7.5) *
           (maxR * 0.13 * burst) *
@@ -353,8 +353,8 @@ export function StationIntro() {
         ctx.fill();
       }
 
-      // 4. Brief horizontal scan glitch flash at t ~ 1.32s (when chrome logo ignites!)
-      if (elapsed > 1.28 && elapsed < 1.38) {
+      // 4. Brief horizontal scan glitch flash at t ~ 1.95s (when chrome logo ignites!)
+      if (elapsed > 1.92 && elapsed < 2.04) {
         ctx.fillStyle = `${palette.glow}0.08)`;
         for (let k = 0; k < 5; k++) {
           const gy = ((k * 137 + Math.floor(elapsed * 900)) % h);
@@ -564,16 +564,21 @@ export function StationIntro() {
           </div>
         </div>
 
-        {/* Bottom Dock Hint */}
-        <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500">
-          <span>BA8AKA STATION v2.0 · CHENGDU</span>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="text-zinc-300 hover:ba-accent-text transition-colors"
-          >
-            点击任意处或按空格立即进入 ↗
-          </button>
+        {/* Bottom Dock Hint + 1px Smooth Timeline Progress Bar */}
+        <div className="space-y-2.5">
+          <div className="h-px w-full bg-white/10 overflow-hidden rounded-full">
+            <div className="intro-progress-bar h-full w-full ba-accent-bg opacity-80" />
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500">
+            <span>BA8AKA STATION v2.0 · CHENGDU</span>
+            <button
+              type="button"
+              onClick={dismiss}
+              className="text-zinc-300 hover:ba-accent-text transition-colors"
+            >
+              点击任意处或按空格立即进入 ↗
+            </button>
+          </div>
         </div>
       </div>
     </div>
