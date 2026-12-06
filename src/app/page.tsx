@@ -53,7 +53,9 @@ export default async function HomePage() {
   const sortedProjects = [...projects].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   );
-  const sortedPhotos = [...photos].sort((a, b) => b.date.localeCompare(a.date));
+  const sortedPhotos = photos
+    .filter((p) => p.mediaType !== "video")
+    .sort((a, b) => b.date.localeCompare(a.date));
   const github = await getGithubContributions(site.githubUsername || "AiT0T");
   const fitnessKm = Math.round(
     fitness.reduce((sum, item) => sum + (item.distanceKm || 0), 0)

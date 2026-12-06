@@ -17,7 +17,7 @@ import { ossImageUrl, ossVideoPosterUrl } from "@/lib/media";
 type LifeTab = "album" | "travel" | "fitness" | "workspace" | "timeline";
 
 const SUB_TABS: { id: LifeTab; label: string }[] = [
-  { id: "album", label: "生活相册 (EXIF)" },
+  { id: "album", label: "生活相册" },
   { id: "travel", label: "旅行记录" },
   { id: "fitness", label: "健康记录" },
   { id: "workspace", label: "工作空间" },
@@ -43,8 +43,7 @@ export function LifeClient({
   const validTab = SUB_TABS.some((t) => t.id === paramTab) ? (paramTab as LifeTab) : "album";
 
   const [tab, setTab] = useState<LifeTab>(validTab);
-  const [toneFilter, setToneFilter] = useState("全部");
-  const [locationFilter, setLocationFilter] = useState("全部");
+  const [albumMediaTab, setAlbumMediaTab] = useState<"image" | "video">("image");
   const [activePhotoIndex, setActivePhotoIndex] = useState(-1);
   const [activeTravel, setActiveTravel] = useState<TravelRecord | null>(null);
   const [activeVideo, setActiveVideo] = useState<{ url: string; title?: string } | null>(null);
@@ -93,26 +92,28 @@ export function LifeClient({
     router.replace(`/life?tab=${next}`, { scroll: false });
   };
 
-  // Album tone & location facets
-  const toneTypes = useMemo(() => {
-    const s = new Set(photos.map((p) => p.tone?.type).filter(Boolean) as string[]);
-    return ["全部", ...Array.from(s)];
-  }, [photos]);
-
-  const locations = useMemo(() => {
-    const s = new Set(photos.map((p) => p.location).filter(Boolean));
-    return ["全部", ...Array.from(s)];
-  }, [photos]);
-
-  const filteredPhotos = useMemo(
-    () =>
-      photos.filter(
-        (p) =>
-          (toneFilter === "全部" || p.tone?.type === toneFilter) &&
-          (locationFilter === "全部" || p.location === locationFilter)
-      ),
-    [photos, toneFilter, locationFilter]
+  // Split album into photos & videos
+  const albumPhotos = useMemo(
+    () => photos.filter((p) => p.mediaType !== "video"),
+    [photos]
   );
+
+  const albumVideos = useMemo(
+    () => photos.filter((p) => p.mediaType === "video"),
+    [photos]
+  );
+
+  // Preload previous & next travel/fitness lightbox images so flipping is instant
+  useEffect(() => {
+    if (!imageGallery || imageGallery.images.length <= 1) return;
+    const len = imageGallery.images.length;
+    const prevUrl = ossImageUrl(imageGallery.images[(imageGallery.index - 1 + len) % len], 1800);
+    const nextUrl = ossImageUrl(imageGallery.images[(imageGallery.index + 1) % len], 1800);
+    const img1 = new Image();
+    img1.src = prevUrl;
+    const img2 = new Image();
+    img2.src = nextUrl;
+  }, [imageGallery]);
 
   // Group fitness records by YYYY-MM
   const fitnessByMonth = useMemo(() => {
@@ -131,7 +132,7 @@ export function LifeClient({
         <div className="text-xs font-mono ba-accent-text">LIFE · 生活空间</div>
         <h1 className="text-2xl font-bold mt-1">摄影、足迹、运动与装备</h1>
         <p className="text-xs text-[var(--muted)] mt-1">
-          保留 EXIF 与影调分析相册、旅行记录、健康月度打卡、桌面 EDC 与时间笔记
+          这里记录生活里的照片和视频片段，以及旅行足迹、运动打卡、装备清单与时间笔记
         </p>
       </div>
 
@@ -154,87 +155,127 @@ export function LifeClient({
 
       {tab === "album" && (
         <div className="space-y-4">
-          {/* Tone & Location Filters */}
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="font-mono text-[var(--muted)] mr-1">影调:</span>
-              {toneTypes.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setToneFilter(t);
-                    setActivePhotoIndex(-1);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg border whitespace-nowrap ${
-                    toneFilter === t
-                      ? "ba-accent-soft ba-accent-border ba-accent-text"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center p-1 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+              <button
+                type="button"
+                onClick={() => {
+                  setAlbumMediaTab("image");
+                  setActivePhotoIndex(-1);
+                }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  albumMediaTab === "image"
+                    ? "bg-[var(--fg)] text-[var(--bg)] shadow-xs"
+                    : "text-[var(--muted)] hover:text-[var(--fg)]"
+                }`}
+              >
+                照片
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAlbumMediaTab("video");
+                  setActivePhotoIndex(-1);
+                }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  albumMediaTab === "video"
+                    ? "bg-[var(--fg)] text-[var(--bg)] shadow-xs"
+                    : "text-[var(--muted)] hover:text-[var(--fg)]"
+                }`}
+              >
+                视频
+              </button>
             </div>
 
-            {locations.length > 2 && (
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-[var(--muted)]">地点:</span>
-                <select
-                  value={locationFilter}
-                  onChange={(e) => {
-                    setLocationFilter(e.target.value);
-                    setActivePhotoIndex(-1);
-                  }}
-                  className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs outline-none"
-                >
-                  {locations.map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div className="text-xs text-[var(--muted)] font-mono">
+              共 {albumPhotos.length} 张照片，{albumVideos.length} 个视频
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {filteredPhotos.map((p, idx) => (
-              <div
-                key={p.id}
-                onClick={() => setActivePhotoIndex(idx)}
-                data-cursor="zoom"
-                className="bento-card rounded-2xl overflow-hidden cursor-pointer group"
-              >
-                <div className="h-56 relative overflow-hidden">
-                  <PhotoArtwork
-                    photo={p}
-                    width={960}
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                  />
-                  {p.tone && (
-                    <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-xs text-white text-xs font-mono">
-                      {p.tone.type}
+          {albumMediaTab === "image" ? (
+            albumPhotos.length > 0 ? (
+              <div className="columns-2 sm:columns-3 lg:columns-4 gap-3.5">
+                {albumPhotos.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setActivePhotoIndex(idx)}
+                    data-cursor="zoom"
+                    className="mb-3.5 break-inside-avoid w-full block rounded-xl overflow-hidden border border-[var(--border)]/60 bg-[var(--surface)] relative group text-left shadow-xs hover:shadow-md transition-shadow"
+                  >
+                    {p.src ? (
+                      <img
+                        src={ossImageUrl(p.src, 800)}
+                        alt={p.title}
+                        loading="lazy"
+                        className="w-full h-auto block transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <PhotoArtwork photo={p} width={800} className="w-full h-48 object-cover" />
+                    )}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/75 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                      <div className="text-xs font-medium text-white truncate">{p.title}</div>
+                      {p.location && (
+                        <div className="text-[11px] text-zinc-300 truncate">{p.location}</div>
+                      )}
                     </div>
-                  )}
-                </div>
-                <div className="p-4 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-semibold text-sm truncate">{p.title}</h3>
-                    <span className="text-xs text-[var(--muted)] shrink-0">{p.location}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs font-mono text-[var(--muted)]">
-                    <span>
-                      {[p.exif?.aperture, p.exif?.shutterSpeed, p.exif?.iso]
-                        .filter(Boolean)
-                        .join(" · ") || p.date}
-                    </span>
-                    <span className="ba-accent-text group-hover:underline">影调详情 →</span>
-                  </div>
-                </div>
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
+            ) : (
+              <div className="p-12 text-center text-xs text-[var(--muted)] border border-[var(--border)] rounded-2xl">
+                暂无照片
+              </div>
+            )
+          ) : albumVideos.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {albumVideos.map((v) => {
+                const poster = ossVideoPosterUrl(v.src, 800);
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setActiveVideo({ url: v.src, title: v.title })}
+                    data-cursor="zoom"
+                    className="relative h-52 rounded-xl overflow-hidden border border-[var(--border)] bg-zinc-950 group text-left block"
+                  >
+                    {poster && (
+                      <img
+                        src={poster}
+                        alt={v.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover opacity-85 group-hover:scale-[1.03] transition-transform duration-500"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = "none";
+                        }}
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex flex-col justify-between p-3.5">
+                      <span className="self-start inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/60 text-[11px] font-mono text-white">
+                        <Film className="w-3 h-3 ba-accent-text" /> VIDEO
+                      </span>
+                      <div className="flex items-end justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-white truncate">{v.title}</div>
+                          <div className="text-xs text-zinc-300 font-mono truncate">
+                            {v.location ? `${v.location} · ` : ""}
+                            {v.date}
+                          </div>
+                        </div>
+                        <span className="w-9 h-9 rounded-full ba-accent-bg text-zinc-950 flex items-center justify-center shrink-0 shadow-md group-hover:scale-110 transition-transform">
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="p-12 text-center text-xs text-[var(--muted)] border border-[var(--border)] rounded-2xl">
+              暂无视频片段
+            </div>
+          )}
         </div>
       )}
 
@@ -527,7 +568,7 @@ export function LifeClient({
       )}
 
       <PhotoLightbox
-        photos={filteredPhotos}
+        photos={albumPhotos}
         activeIndex={activePhotoIndex}
         onNavigate={(next) => setActivePhotoIndex(next)}
         onClose={() => setActivePhotoIndex(-1)}
@@ -726,17 +767,19 @@ export function LifeClient({
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="relative bg-black flex items-center justify-center min-h-[320px]">
+              <div className="relative bg-black h-[62vh] sm:h-[72vh] w-full flex items-center justify-center overflow-hidden select-none">
                 <img
+                  key={imageGallery.images[imageGallery.index]}
                   src={ossImageUrl(imageGallery.images[imageGallery.index], 1800)}
                   alt={`${imageGallery.title}-${imageGallery.index + 1}`}
-                  className="max-h-[78vh] w-auto object-contain"
+                  className="max-h-full max-w-full w-auto h-auto object-contain px-14 sm:px-16 py-3"
                 />
                 {imageGallery.images.length > 1 && (
                   <>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setImageGallery((prev) =>
                           prev
                             ? {
@@ -745,21 +788,22 @@ export function LifeClient({
                                   (prev.index - 1 + prev.images.length) % prev.images.length,
                               }
                             : null
-                        )
-                      }
-                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 border border-white/15 text-white hover:bg-black/85"
+                        );
+                      }}
+                      className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 active:bg-white/20 flex items-center justify-center cursor-pointer"
                       aria-label="上一张"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setImageGallery((prev) =>
                           prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null
-                        )
-                      }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 border border-white/15 text-white hover:bg-black/85"
+                        );
+                      }}
+                      className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 active:bg-white/20 flex items-center justify-center cursor-pointer"
                       aria-label="下一张"
                     >
                       <ChevronRight className="w-5 h-5" />
@@ -767,6 +811,42 @@ export function LifeClient({
                   </>
                 )}
               </div>
+              {imageGallery.images.length > 1 && (
+                <div className="px-4 py-2.5 border-t border-white/10 bg-zinc-950 flex items-center justify-between gap-3 text-xs font-mono text-zinc-300 select-none">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setImageGallery((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              index: (prev.index - 1 + prev.images.length) % prev.images.length,
+                            }
+                          : null
+                      );
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 inline-flex items-center gap-1"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" /> 上一张
+                  </button>
+                  <span className="text-zinc-400">
+                    {imageGallery.index + 1} / {imageGallery.images.length} · 支持键盘 ← / →
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setImageGallery((prev) =>
+                        prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null
+                      );
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 inline-flex items-center gap-1"
+                  >
+                    下一张 <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>,
           document.body

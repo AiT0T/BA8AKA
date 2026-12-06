@@ -1,17 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Edit3, Plus, Save, Trash2, X } from "lucide-react";
+import { Edit3, Film, Plus, Save, Trash2, X } from "lucide-react";
 import type { Photo, PhotoExif, PhotoToneAnalysis } from "@/types/content";
 import { analyzeImageClient } from "@/lib/exif-tone";
 import { PhotoArtwork } from "@/components/PhotoLightbox";
+import { ossVideoPosterUrl } from "@/lib/media";
 import { UploadButton } from "./UploadButton";
+import { VideoUploadButton } from "./VideoUploadButton";
 import { useApp } from "@/components/ThemeProvider";
 
 export function PhotosPanel() {
   const { toast } = useApp();
   const [items, setItems] = useState<Photo[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [mediaType, setMediaType] = useState<"image" | "video">("image");
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -33,6 +36,7 @@ export function PhotosPanel() {
 
   const resetForm = () => {
     setEditingId(null);
+    setMediaType("image");
     setTitle("");
     setLocation("");
     setDate(new Date().toISOString().slice(0, 10));
@@ -44,6 +48,7 @@ export function PhotosPanel() {
 
   const startEdit = (p: Photo) => {
     setEditingId(p.id);
+    setMediaType(p.mediaType === "video" ? "video" : "image");
     setTitle(p.title);
     setLocation(p.location || "");
     setDate(p.date || new Date().toISOString().slice(0, 10));
@@ -73,16 +78,18 @@ export function PhotosPanel() {
     if (!title.trim()) return;
     setSaving(true);
     try {
-      const hasExif = Object.values(exif).some((v) => Boolean(v && String(v).trim()));
+      const hasExif =
+        mediaType === "image" && Object.values(exif).some((v) => Boolean(v && String(v).trim()));
       const payload = {
         ...(editingId ? { id: editingId } : {}),
+        mediaType,
         title: title.trim(),
         location: location.trim() || "中国",
         date,
         src,
         exif: hasExif ? exif : undefined,
-        tone,
-        palette,
+        tone: mediaType === "image" ? tone : undefined,
+        palette: mediaType === "image" ? palette : undefined,
       };
       const res = await fetch("/api/photos", {
         method: editingId ? "PUT" : "POST",
@@ -91,7 +98,7 @@ export function PhotosPanel() {
       });
       const data = await res.json();
       if (data.success) {
-        toast(editingId ? "照片信息已更新" : "照片已收录至相册");
+        toast(editingId ? "相册记录已更新" : mediaType === "video" ? "视频已收录至相册" : "照片已收录至相册");
         resetForm();
         await load();
       } else {
@@ -113,9 +120,9 @@ export function PhotosPanel() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-bold">相册与影调分析 ({items.length})</h2>
+        <h2 className="text-lg font-bold">生活相册管理 ({items.length})</h2>
         <p className="text-xs text-[var(--muted)]">
-          支持上传自动提取 EXIF + 16 分区影调直方图，也支持随时编辑已有照片标题、地点与拍摄参数
+          支持上传照片（自动提取 EXIF 供灯箱查看）与最高 2GB 视频分片直传 OSS，前台按「照片 / 视频」分类展示
         </p>
       </div>
 
@@ -128,8 +135,32 @@ export function PhotosPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="font-mono ba-accent-text font-semibold">
-              {editingId ? "正在编辑照片" : "上传新作品"}
+              {editingId ? "正在编辑相册作品" : "新增相册作品"}
             </span>
+            <div className="inline-flex items-center p-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+              <button
+                type="button"
+                onClick={() => setMediaType("image")}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium ${
+                  mediaType === "image"
+                    ? "ba-accent-soft ba-accent-text"
+                    : "text-[var(--muted)]"
+                }`}
+              >
+                照片
+              </button>
+              <button
+                type="button"
+                onClick={() => setMediaType("video")}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium ${
+                  mediaType === "video"
+                    ? "ba-accent-soft ba-accent-text"
+                    : "text-[var(--muted)]"
+                }`}
+              >
+                视频
+              </button>
+            </div>
             {editingId && (
               <button
                 type="button"
@@ -140,12 +171,23 @@ export function PhotosPanel() {
               </button>
             )}
           </div>
-          <UploadButton
-            folder="photos"
-            label={editingId ? "替换图片（重新分析影调）" : "选择照片（自动提取 EXIF + 影调）"}
-            onFileSelected={handleAnalyzeFile}
-            onUploaded={(url) => setSrc(url)}
-          />
+          {mediaType === "image" ? (
+            <UploadButton
+              folder="photos"
+              label={editingId ? "替换照片" : "上传照片到 OSS"}
+              onFileSelected={handleAnalyzeFile}
+              onUploaded={(url) => setSrc(url)}
+            />
+          ) : (
+            <VideoUploadButton
+              folder="album"
+              label="直传相册视频到 OSS（最大 2GB）"
+              onUploaded={(v) => {
+                setSrc(v.url);
+                if (!title) setTitle(v.title);
+              }}
+            />
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -169,47 +211,51 @@ export function PhotosPanel() {
             className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
           />
           <input
-            placeholder="图片 URL（上传后自动填入）"
+            placeholder={mediaType === "video" ? "视频 URL（OSS 直传后自动填入）" : "图片 URL（上传后自动填入）"}
             value={src}
             onChange={(e) => setSrc(e.target.value)}
             className="sm:col-span-3 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
           />
-          <input
-            placeholder="机身（如 Sony A7C II）"
-            value={exif.camera || ""}
-            onChange={(e) => setExif({ ...exif, camera: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
-          />
-          <input
-            placeholder="镜头（如 FE 35mm f/1.8）"
-            value={exif.lens || ""}
-            onChange={(e) => setExif({ ...exif, lens: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
-          />
-          <input
-            placeholder="焦段（如 35mm）"
-            value={exif.focalLength || ""}
-            onChange={(e) => setExif({ ...exif, focalLength: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
-          />
-          <input
-            placeholder="光圈（如 f/2.2）"
-            value={exif.aperture || ""}
-            onChange={(e) => setExif({ ...exif, aperture: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
-          />
-          <input
-            placeholder="快门（如 1/640s）"
-            value={exif.shutterSpeed || ""}
-            onChange={(e) => setExif({ ...exif, shutterSpeed: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
-          />
-          <input
-            placeholder="ISO（如 ISO 100）"
-            value={exif.iso || ""}
-            onChange={(e) => setExif({ ...exif, iso: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
-          />
+          {mediaType === "image" && (
+            <>
+              <input
+                placeholder="机身（如 Sony A7C II）"
+                value={exif.camera || ""}
+                onChange={(e) => setExif({ ...exif, camera: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
+              />
+              <input
+                placeholder="镜头（如 FE 35mm f/1.8）"
+                value={exif.lens || ""}
+                onChange={(e) => setExif({ ...exif, lens: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
+              />
+              <input
+                placeholder="焦段（如 35mm）"
+                value={exif.focalLength || ""}
+                onChange={(e) => setExif({ ...exif, focalLength: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
+              />
+              <input
+                placeholder="光圈（如 f/2.2）"
+                value={exif.aperture || ""}
+                onChange={(e) => setExif({ ...exif, aperture: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
+              />
+              <input
+                placeholder="快门（如 1/640s）"
+                value={exif.shutterSpeed || ""}
+                onChange={(e) => setExif({ ...exif, shutterSpeed: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
+              />
+              <input
+                placeholder="ISO（如 ISO 100）"
+                value={exif.iso || ""}
+                onChange={(e) => setExif({ ...exif, iso: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
+              />
+            </>
+          )}
         </div>
 
         {tone && (
@@ -248,12 +294,22 @@ export function PhotosPanel() {
               editingId === p.id ? "ba-accent-border" : ""
             }`}
           >
-            <div className="h-40 relative">
-              <PhotoArtwork photo={p} width={640} />
-              {p.tone && (
-                <span className="absolute top-2 right-2 text-xs font-mono px-2 py-0.5 rounded bg-black/60 text-white">
-                  {p.tone.type}
-                </span>
+            <div className="h-40 relative bg-zinc-950">
+              {p.mediaType === "video" ? (
+                <>
+                  {ossVideoPosterUrl(p.src, 640) && (
+                    <img
+                      src={ossVideoPosterUrl(p.src, 640)}
+                      alt={p.title}
+                      className="w-full h-full object-cover opacity-85"
+                    />
+                  )}
+                  <span className="absolute top-2 right-2 text-xs font-mono px-2 py-0.5 rounded bg-black/70 text-white inline-flex items-center gap-1">
+                    <Film className="w-3 h-3 ba-accent-text" /> 视频
+                  </span>
+                </>
+              ) : (
+                <PhotoArtwork photo={p} width={640} />
               )}
             </div>
             <div className="p-3.5 flex items-center justify-between gap-2">

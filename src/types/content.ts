@@ -109,6 +109,7 @@ export interface Photo {
   id: string;
   title: string;
   src: string;
+  mediaType?: "image" | "video";
   location: string;
   date: string;
   palette?: [string, string, string];

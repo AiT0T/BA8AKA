@@ -25,7 +25,7 @@ export function CommandPalette() {
       { label: "最近文章 · Writing", hint: "/articles", action: () => router.push("/articles") },
       { label: "灵感短波 · Feed & B站", hint: "/inspirations", action: () => router.push("/inspirations") },
       { label: "作品与实验 · Projects / Demo / Stack", hint: "/craft", action: () => router.push("/craft") },
-      { label: "生活相册 · EXIF 与影调分析", hint: "生活", action: () => router.push("/life?tab=album") },
+      { label: "生活相册 · 照片与视频", hint: "生活", action: () => router.push("/life?tab=album") },
       { label: "旅行记录 · Travel", hint: "生活", action: () => router.push("/life?tab=travel") },
       { label: "健康记录 · Fitness", hint: "生活", action: () => router.push("/life?tab=fitness") },
       { label: "工作空间 · EDC 与桌面装备", hint: "生活", action: () => router.push("/life?tab=workspace") },

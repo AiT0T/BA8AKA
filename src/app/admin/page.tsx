@@ -41,7 +41,7 @@ const MENU: { id: AdminSection; label: string; group: string }[] = [
   { id: "site", label: "站点与呼号配置", group: "核心" },
   { id: "articles", label: "文章管理", group: "内容" },
   { id: "inspirations", label: "灵感短波 / B站", group: "内容" },
-  { id: "photos", label: "生活相册 (EXIF/影调)", group: "生活" },
+  { id: "photos", label: "生活相册（照片 / 视频）", group: "生活" },
   { id: "travels", label: "旅行记录", group: "生活" },
   { id: "fitness", label: "健康记录", group: "生活" },
   { id: "workspace", label: "工作空间 (EDC)", group: "生活" },

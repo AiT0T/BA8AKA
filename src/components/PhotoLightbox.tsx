@@ -116,13 +116,13 @@ export function PhotoLightbox({
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
       <div className="relative z-10 w-full max-w-4xl rounded-2xl bg-[var(--bg)] border border-[var(--border)] overflow-hidden shadow-2xl fade-up max-h-[90vh] flex flex-col md:flex-row">
-        {/* Image Stage */}
-        <div className="md:w-3/5 bg-[var(--surface-subtle)] flex items-center justify-center p-4 sm:p-6 min-h-[240px] relative group">
-          <div className="w-full h-full max-h-[65vh] rounded-xl overflow-hidden border border-[var(--border)] flex items-center justify-center bg-black/20">
+        {/* Image Stage (fixed height so prev/next buttons never jump) */}
+        <div className="md:w-3/5 bg-[var(--surface-subtle)] flex items-center justify-center p-4 sm:p-6 h-[44vh] md:h-[72vh] relative select-none">
+          <div className="w-full h-full rounded-xl overflow-hidden border border-[var(--border)] flex items-center justify-center bg-black/25">
             <PhotoArtwork
               photo={photo}
               width={2000}
-              className="w-full h-full object-contain max-h-[65vh]"
+              className="max-w-full max-h-full w-auto h-auto object-contain"
             />
           </div>
 
@@ -130,21 +130,27 @@ export function PhotoLightbox({
             <>
               <button
                 type="button"
-                onClick={goPrev}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goPrev();
+                }}
                 aria-label="上一张"
-                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/15 transition-all"
+                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 flex items-center justify-center cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 type="button"
-                onClick={goNext}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goNext();
+                }}
                 aria-label="下一张"
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/15 transition-all"
+                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 flex items-center justify-center cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/60 text-white text-xs font-mono">
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/65 text-white text-xs font-mono">
                 {activeIndex + 1} / {photos.length} · ← / →
               </div>
             </>
@@ -237,7 +243,7 @@ export function PhotoLightbox({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 ba-accent-text hover:underline font-mono"
               >
-                查看原图 <ExternalLink className="w-3 h-3" />
+                下载原图 <ExternalLink className="w-3 h-3" />
               </a>
             </div>
           )}

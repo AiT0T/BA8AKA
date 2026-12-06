@@ -307,17 +307,19 @@ export function CraftClient({
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="relative bg-black flex items-center justify-center">
+              <div className="relative bg-black h-[62vh] sm:h-[72vh] w-full flex items-center justify-center overflow-hidden select-none">
                 <img
+                  key={lightbox.images[lightbox.index]}
                   src={ossImageUrl(lightbox.images[lightbox.index], 1800)}
                   alt={lightbox.title}
-                  className="max-h-[78vh] w-auto object-contain"
+                  className="max-h-full max-w-full w-auto h-auto object-contain px-14 py-3"
                 />
                 {lightbox.images.length > 1 && (
                   <>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setLightbox((prev) =>
                           prev
                             ? {
@@ -326,22 +328,23 @@ export function CraftClient({
                                   (prev.index - 1 + prev.images.length) % prev.images.length,
                               }
                             : null
-                        )
-                      }
-                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 border border-white/15 text-white hover:bg-black/80"
+                        );
+                      }}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 flex items-center justify-center cursor-pointer"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setLightbox((prev) =>
                           prev
                             ? { ...prev, index: (prev.index + 1) % prev.images.length }
                             : null
-                        )
-                      }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 border border-white/15 text-white hover:bg-black/80"
+                        );
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 flex items-center justify-center cursor-pointer"
                     >
                       <ChevronRight className="w-5 h-5" />
                     </button>
