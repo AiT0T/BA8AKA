@@ -201,7 +201,7 @@ export function LifeClient({
                     type="button"
                     onClick={() => setActivePhotoIndex(idx)}
                     data-cursor="zoom"
-                    className="mb-3.5 break-inside-avoid w-full block rounded-xl overflow-hidden border border-[var(--border)]/60 bg-[var(--surface)] relative group text-left shadow-xs hover:shadow-md transition-shadow"
+                    className="mb-3.5 break-inside-avoid w-full block rounded-xl overflow-hidden relative group text-left shadow-xs hover:shadow-md transition-shadow"
                   >
                     {p.src ? (
                       <img
@@ -334,7 +334,7 @@ export function LifeClient({
                                 })
                           }
                           data-cursor="zoom"
-                          className="relative w-full overflow-hidden rounded-lg border border-[var(--border)] group/img block"
+                          className="relative w-full overflow-hidden rounded-lg group/img block"
                         >
                           <img
                             src={ossImageUrl(img, t.images.length > 1 ? 480 : 960)}
@@ -476,7 +476,7 @@ export function LifeClient({
                                 })
                               }
                               data-cursor="zoom"
-                              className="w-full overflow-hidden rounded-lg border border-[var(--border)] block group/fimg"
+                              className="w-full overflow-hidden rounded-lg block group/fimg"
                             >
                               <img
                                 src={ossImageUrl(img, 400)}
@@ -647,7 +647,7 @@ export function LifeClient({
                             })
                           }
                           data-cursor="zoom"
-                          className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)] group/mimg block"
+                          className="overflow-hidden rounded-xl group/mimg block"
                         >
                           <img
                             src={ossImageUrl(img, 720)}
@@ -778,6 +778,7 @@ export function LifeClient({
                   <>
                     <button
                       type="button"
+                      data-static-btn="1"
                       onClick={(e) => {
                         e.stopPropagation();
                         setImageGallery((prev) =>
@@ -790,20 +791,21 @@ export function LifeClient({
                             : null
                         );
                       }}
-                      className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 active:bg-white/20 flex items-center justify-center cursor-pointer"
+                      className="absolute left-2.5 sm:left-4 inset-y-0 my-auto z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 active:bg-white/25 flex items-center justify-center cursor-pointer"
                       aria-label="上一张"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                       type="button"
+                      data-static-btn="1"
                       onClick={(e) => {
                         e.stopPropagation();
                         setImageGallery((prev) =>
                           prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null
                         );
                       }}
-                      className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 active:bg-white/20 flex items-center justify-center cursor-pointer"
+                      className="absolute right-2.5 sm:right-4 inset-y-0 my-auto z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 active:bg-white/25 flex items-center justify-center cursor-pointer"
                       aria-label="下一张"
                     >
                       <ChevronRight className="w-5 h-5" />

@@ -318,6 +318,7 @@ export function CraftClient({
                   <>
                     <button
                       type="button"
+                      data-static-btn="1"
                       onClick={(e) => {
                         e.stopPropagation();
                         setLightbox((prev) =>
@@ -330,12 +331,13 @@ export function CraftClient({
                             : null
                         );
                       }}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 flex items-center justify-center cursor-pointer"
+                      className="absolute left-3 inset-y-0 my-auto z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 active:bg-white/25 flex items-center justify-center cursor-pointer"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                       type="button"
+                      data-static-btn="1"
                       onClick={(e) => {
                         e.stopPropagation();
                         setLightbox((prev) =>
@@ -344,7 +346,7 @@ export function CraftClient({
                             : null
                         );
                       }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 flex items-center justify-center cursor-pointer"
+                      className="absolute right-3 inset-y-0 my-auto z-20 w-11 h-11 rounded-full bg-black/70 border border-white/20 text-white hover:bg-black/90 active:bg-white/25 flex items-center justify-center cursor-pointer"
                     >
                       <ChevronRight className="w-5 h-5" />
                     </button>

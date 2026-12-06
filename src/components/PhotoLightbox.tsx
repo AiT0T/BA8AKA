@@ -118,11 +118,11 @@ export function PhotoLightbox({
       <div className="relative z-10 w-full max-w-4xl rounded-2xl bg-[var(--bg)] border border-[var(--border)] overflow-hidden shadow-2xl fade-up max-h-[90vh] flex flex-col md:flex-row">
         {/* Image Stage (fixed height so prev/next buttons never jump) */}
         <div className="md:w-3/5 bg-[var(--surface-subtle)] flex items-center justify-center p-4 sm:p-6 h-[44vh] md:h-[72vh] relative select-none">
-          <div className="w-full h-full rounded-xl overflow-hidden border border-[var(--border)] flex items-center justify-center bg-black/25">
+          <div className="w-full h-full rounded-xl overflow-hidden flex items-center justify-center bg-black/25">
             <PhotoArtwork
               photo={photo}
               width={2000}
-              className="max-w-full max-h-full w-auto h-auto object-contain"
+              className="max-w-full max-h-full w-auto h-auto object-contain rounded-lg"
             />
           </div>
 
@@ -130,23 +130,25 @@ export function PhotoLightbox({
             <>
               <button
                 type="button"
+                data-static-btn="1"
                 onClick={(e) => {
                   e.stopPropagation();
                   goPrev();
                 }}
                 aria-label="上一张"
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 flex items-center justify-center cursor-pointer"
+                className="absolute left-3 inset-y-0 my-auto z-20 w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 active:bg-white/25 text-white border border-white/20 flex items-center justify-center cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 type="button"
+                data-static-btn="1"
                 onClick={(e) => {
                   e.stopPropagation();
                   goNext();
                 }}
                 aria-label="下一张"
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 flex items-center justify-center cursor-pointer"
+                className="absolute right-3 inset-y-0 my-auto z-20 w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 active:bg-white/25 text-white border border-white/20 flex items-center justify-center cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

@@ -109,7 +109,7 @@ export function InspirationsClient({ initialItems }: { initialItems: Inspiration
                     type="button"
                     onClick={() => setZoomImg({ src: img, title: item.title })}
                     data-cursor="zoom"
-                    className="overflow-hidden rounded-xl border border-[var(--border)] block text-left group"
+                    className="overflow-hidden rounded-xl block text-left group"
                   >
                     <img
                       src={ossImageUrl(img, 960)}

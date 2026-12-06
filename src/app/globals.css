@@ -138,8 +138,8 @@ button,
 a.bento-card {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
-button:active:not(:disabled) {
-  transform: scale(0.975);
+button:active:not(:disabled):not([data-static-btn]) {
+  scale: 0.975;
 }
 
 /* Scroll reveal utility */
