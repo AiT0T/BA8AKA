@@ -8,7 +8,7 @@ import { useApp } from "./ThemeProvider";
 import { CwButton } from "./CwButton";
 import { CommandPalette } from "./CommandPalette";
 import { QrModal } from "./QrModal";
-import { StationIntro, replayStationIntro } from "./StationIntro";
+import { StationIntro } from "./StationIntro";
 import { AmbientMotion } from "./AmbientMotion";
 import { calculateUptime } from "@/lib/utils";
 import type { RadioAccent } from "@/types/content";
@@ -183,14 +183,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-4 font-mono">
-            <button
-              type="button"
-              onClick={() => replayStationIntro(true)}
-              className="hover:ba-accent-text transition-colors"
-              title="重播 BA8AKA 炫酷入场动效（含 CW 音效）"
-            >
-              ✦ 入场动效
-            </button>
             <a href="/api/rss?type=articles" target="_blank" className="hover:text-[var(--fg)]">
               RSS
             </a>

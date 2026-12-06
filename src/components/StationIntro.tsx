@@ -11,8 +11,8 @@ const INTRO_DURATION_MS = 5200;
 
 const HUD_LINES = [
   "CARRIER LOCK",
-  "FREQ 145.800",
-  "MODE CW / FM",
+  "FREQ 438.450",
+  "MODE UHF / AM",
   "ZONE 8 · CN",
   "SIGNAL S9+10",
 ];

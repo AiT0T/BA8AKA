@@ -151,19 +151,21 @@ const PANEL_CONFIGS: Record<
   travels: {
     endpoint: "/api/travels",
     title: "旅行记录管理",
-    subtitle: "目的地、日期、天气、交通方式、评分与游记",
+    subtitle: "目的地、日期、天气、同行人员、花费、多图与游记心得",
     primaryKey: "title",
     secondaryKey: "destination",
     badgeKey: "date",
     fields: [
       { name: "title", label: "标题", required: true },
-      { name: "destination", label: "目的地", required: true, placeholder: "四川 · 康定" },
+      { name: "destination", label: "目的地", required: true, placeholder: "四川 · 松潘" },
       { name: "date", label: "出发日期", type: "date", required: true },
-      { name: "weather", label: "天气", placeholder: "晴转微雪 4°C" },
-      { name: "transportation", label: "交通方式", placeholder: "自驾 / 高铁 / 骑行" },
+      { name: "weather", label: "天气", placeholder: "晴天 / 多云" },
+      { name: "transportation", label: "交通方式", placeholder: "自驾 / 火车 / 飞机" },
+      { name: "companions", label: "同行人员（可选）", placeholder: "妻子、儿子" },
+      { name: "cost", label: "花费 元（可选）", type: "number" },
       { name: "rating", label: "评分 (1-5)", type: "number", defaultValue: 5 },
-      { name: "tags", label: "标签（逗号分隔）", type: "tags", placeholder: "高原, 摄影, 架台" },
-      { name: "imageUrl", label: "配图（可选）", type: "image" },
+      { name: "tags", label: "标签（逗号分隔）", type: "tags", placeholder: "川西, 亲子, 旅行" },
+      { name: "images", label: "游记配图（支持多张）", type: "images" },
       { name: "description", label: "旅行心得", type: "textarea", required: true },
     ],
     toFormValues: (item) => ({
@@ -172,9 +174,11 @@ const PANEL_CONFIGS: Record<
       date: String(item.date || ""),
       weather: String(item.weather || ""),
       transportation: String(item.transportation || ""),
+      companions: String(item.companions || ""),
+      cost: item.cost !== undefined && item.cost !== null ? String(item.cost) : "",
       rating: String(item.rating ?? 5),
       tags: Array.isArray(item.tags) ? item.tags.join(", ") : "",
-      imageUrl: Array.isArray(item.images) && item.images[0] ? String(item.images[0]) : "",
+      images: Array.isArray(item.images) ? item.images.join("\n") : "",
       description: String(item.description || ""),
     }),
     transformPayload: (v) => ({
@@ -183,38 +187,56 @@ const PANEL_CONFIGS: Record<
       date: v.date,
       weather: v.weather,
       transportation: v.transportation,
+      companions: v.companions,
+      cost: v.cost ? Number(v.cost) : undefined,
       rating: Number(v.rating) || 5,
       tags: (v.tags || "")
         .split(/[,，]/)
         .map((s) => s.trim())
         .filter(Boolean),
-      ...(v.imageUrl ? { images: [v.imageUrl] } : {}),
+      images: (v.images || "")
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean),
       description: v.description,
     }),
   },
   fitness: {
     endpoint: "/api/fitness",
     title: "健康记录管理",
-    subtitle: "按月自动分组统计次数与跑量",
+    subtitle: "按月自动分组统计记录条数、时长与跑量（支持配图）",
     primaryKey: "title",
     secondaryKey: "description",
     badgeKey: "date",
     fields: [
-      { name: "title", label: "训练名称", required: true, placeholder: "锦江绿道有氧跑 8km" },
+      { name: "title", label: "记录标题", required: true, placeholder: "久违的乒乓球 / 夜跑 6km" },
       { name: "date", label: "日期", type: "date", required: true },
-      { name: "type", label: "运动类型", defaultValue: "跑步", placeholder: "跑步 / 力量 / 骑行" },
+      { name: "type", label: "类型", defaultValue: "运动", placeholder: "运动 / 乒乓球 / 跑步 / 康复", suggestFromExisting: true },
       { name: "distanceKm", label: "距离 km（可选）", type: "number" },
       { name: "durationMin", label: "时长 分钟（可选）", type: "number" },
+      { name: "images", label: "配图（可选，支持多张）", type: "images" },
       { name: "description", label: "复盘备注", type: "textarea", required: true },
     ],
+    toFormValues: (item) => ({
+      title: String(item.title || ""),
+      date: String(item.date || ""),
+      type: String(item.type || "运动"),
+      distanceKm: item.distanceKm !== undefined && item.distanceKm !== null ? String(item.distanceKm) : "",
+      durationMin: item.durationMin !== undefined && item.durationMin !== null ? String(item.durationMin) : "",
+      images: Array.isArray(item.images) ? item.images.join("\n") : "",
+      description: String(item.description || ""),
+    }),
     transformPayload: (v) => ({
       title: v.title,
       date: v.date,
       type: v.type || "运动",
       distanceKm: v.distanceKm ? Number(v.distanceKm) : undefined,
       durationMin: v.durationMin ? Number(v.durationMin) : undefined,
+      images: (v.images || "")
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean),
       description: v.description,
-      images: [],
     }),
   },
   workspace: {
@@ -225,7 +247,7 @@ const PANEL_CONFIGS: Record<
     secondaryKey: "specs",
     badgeKey: "category",
     fields: [
-      { name: "category", label: "分组", required: true, placeholder: "主力计算 / 无线电角落 / 影像 EDC" },
+      { name: "category", label: "来源 / 分组", required: true, placeholder: "淘宝 / 京东 / 拼多多 / 无线电角落", suggestFromExisting: true },
       { name: "name", label: "装备名称", required: true },
       { name: "specs", label: "规格参数", required: true },
       { name: "link", label: "参考链接（可选）" },
@@ -235,29 +257,30 @@ const PANEL_CONFIGS: Record<
   timeline: {
     endpoint: "/api/timeline",
     title: "时间笔记管理",
-    subtitle: "记录重要人生节点与项目里程碑",
+    subtitle: "记录重要人生节点与项目里程碑（精确到年月日）",
     primaryKey: "title",
     secondaryKey: "description",
     badgeKey: "year",
     fields: [
       { name: "year", label: "年份", type: "number", required: true, defaultValue: new Date().getFullYear() },
       { name: "month", label: "月份 (1-12)", type: "number", required: true, defaultValue: new Date().getMonth() + 1 },
+      { name: "day", label: "日期 (1-31，可选)", type: "number" },
       { name: "title", label: "事件标题", required: true },
-      { name: "location", label: "地点（可选）", placeholder: "中国 · 8区" },
+      { name: "location", label: "地点（可选）", placeholder: "成都" },
       { name: "description", label: "详细描述", type: "textarea", required: true },
     ],
   },
   bookmarks: {
     endpoint: "/api/bookmarks",
     title: "书签导航管理",
-    subtitle: "分类收藏并自动生成 /api/rss?type=bookmarks",
+    subtitle: "支持自动联想已有分类并自动生成 /api/rss?type=bookmarks",
     primaryKey: "title",
     secondaryKey: "url",
     badgeKey: "category",
     fields: [
       { name: "title", label: "网站名称", required: true },
       { name: "url", label: "网址", required: true, placeholder: "https://..." },
-      { name: "category", label: "分类", required: true, placeholder: "开发文档 / 设计灵感 / 无线电" },
+      { name: "category", label: "分类", required: true, placeholder: "开发文档 / 设计灵感 / 无线电", suggestFromExisting: true },
       { name: "description", label: "简介", required: true },
     ],
   },
@@ -281,10 +304,15 @@ const PANEL_CONFIGS: Record<
   todos: {
     endpoint: "/api/todos",
     title: "私人待办事项（严格鉴权）",
-    subtitle: "仅管理员登录可读写，公网未登录请求直接返回 401",
+    subtitle: "仅管理员登录可读写，支持一键切换状态",
     primaryKey: "title",
     secondaryKey: "description",
     badgeKey: "status",
+    quickStatusCycle: {
+      field: "status",
+      values: ["todo", "in-progress", "done"],
+      labels: { todo: "待办", "in-progress": "进行中", done: "已完成" },
+    },
     fields: [
       { name: "title", label: "任务标题", required: true },
       {
@@ -314,10 +342,15 @@ const PANEL_CONFIGS: Record<
   requirements: {
     endpoint: "/api/requirements",
     title: "项目需求池（严格鉴权）",
-    subtitle: "记录个人想法与迭代需求，仅管理员可见",
+    subtitle: "记录个人想法与迭代需求，支持一键推进状态",
     primaryKey: "title",
     secondaryKey: "notes",
     badgeKey: "status",
+    quickStatusCycle: {
+      field: "status",
+      values: ["idea", "planned", "building", "shipped"],
+      labels: { idea: "灵感", planned: "已规划", building: "开发中", shipped: "已上线" },
+    },
     fields: [
       { name: "projectName", label: "所属项目", required: true, defaultValue: "BA8AKA 2.0" },
       { name: "title", label: "需求标题", required: true },

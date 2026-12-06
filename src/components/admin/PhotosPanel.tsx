@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Edit3, Plus, Save, Trash2, X } from "lucide-react";
 import type { Photo, PhotoExif, PhotoToneAnalysis } from "@/types/content";
 import { analyzeImageClient } from "@/lib/exif-tone";
 import { PhotoArtwork } from "@/components/PhotoLightbox";
@@ -11,6 +11,7 @@ import { useApp } from "@/components/ThemeProvider";
 export function PhotosPanel() {
   const { toast } = useApp();
   const [items, setItems] = useState<Photo[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -30,6 +31,29 @@ export function PhotosPanel() {
     load();
   }, [load]);
 
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle("");
+    setLocation("");
+    setDate(new Date().toISOString().slice(0, 10));
+    setSrc("");
+    setExif({});
+    setTone(undefined);
+    setPalette(undefined);
+  };
+
+  const startEdit = (p: Photo) => {
+    setEditingId(p.id);
+    setTitle(p.title);
+    setLocation(p.location || "");
+    setDate(p.date || new Date().toISOString().slice(0, 10));
+    setSrc(p.src || "");
+    setExif(p.exif || {});
+    setTone(p.tone);
+    setPalette(p.palette);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleAnalyzeFile = async (file: File) => {
     try {
       const result = await analyzeImageClient(file);
@@ -44,33 +68,34 @@ export function PhotosPanel() {
     }
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
     setSaving(true);
     try {
+      const hasExif = Object.values(exif).some((v) => Boolean(v && String(v).trim()));
+      const payload = {
+        ...(editingId ? { id: editingId } : {}),
+        title: title.trim(),
+        location: location.trim() || "中国",
+        date,
+        src,
+        exif: hasExif ? exif : undefined,
+        tone,
+        palette,
+      };
       const res = await fetch("/api/photos", {
-        method: "POST",
+        method: editingId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: title.trim(),
-          location: location.trim() || "中国",
-          date,
-          src,
-          exif,
-          tone,
-          palette,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (data.success) {
-        toast("照片已收录至相册");
-        setTitle("");
-        setLocation("");
-        setSrc("");
-        setExif({});
-        setTone(undefined);
+        toast(editingId ? "照片信息已更新" : "照片已收录至相册");
+        resetForm();
         await load();
+      } else {
+        toast(data.error || "保存失败");
       }
     } finally {
       setSaving(false);
@@ -80,6 +105,7 @@ export function PhotosPanel() {
   const handleDelete = async (id: string) => {
     if (!confirm("确认删除这张照片记录？")) return;
     await fetch(`/api/photos?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (editingId === id) resetForm();
     toast("已删除");
     await load();
   };
@@ -89,16 +115,34 @@ export function PhotosPanel() {
       <div>
         <h2 className="text-lg font-bold">相册与影调分析 ({items.length})</h2>
         <p className="text-xs text-[var(--muted)]">
-          选择原图上传至 OSS 时，浏览器自动解析 EXIF 机身/镜头参数与 16 分区影调直方图（零服务端性能负担）
+          支持上传自动提取 EXIF + 16 分区影调直方图，也支持随时编辑已有照片标题、地点与拍摄参数
         </p>
       </div>
 
-      <form onSubmit={handleCreate} className="bento-card rounded-2xl p-4 space-y-4 text-xs">
+      <form
+        onSubmit={handleSubmit}
+        className={`bento-card rounded-2xl p-4 space-y-4 text-xs ${
+          editingId ? "ba-accent-border" : ""
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono ba-accent-text font-semibold">上传新作品</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono ba-accent-text font-semibold">
+              {editingId ? "正在编辑照片" : "上传新作品"}
+            </span>
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--border)] text-[var(--muted)] hover:text-[var(--fg)]"
+              >
+                <X className="w-3 h-3" /> 取消
+              </button>
+            )}
+          </div>
           <UploadButton
             folder="photos"
-            label="选择照片（自动提取 EXIF + 影调）"
+            label={editingId ? "替换图片（重新分析影调）" : "选择照片（自动提取 EXIF + 影调）"}
             onFileSelected={handleAnalyzeFile}
             onUploaded={(url) => setSrc(url)}
           />
@@ -113,7 +157,7 @@ export function PhotosPanel() {
             className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
           />
           <input
-            placeholder="拍摄地点（如 四川 · 康定）"
+            placeholder="拍摄地点（如 四川 · 松潘）"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
@@ -143,9 +187,27 @@ export function PhotosPanel() {
             className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
           />
           <input
-            placeholder="参数（如 f/2.2）"
+            placeholder="焦段（如 35mm）"
+            value={exif.focalLength || ""}
+            onChange={(e) => setExif({ ...exif, focalLength: e.target.value })}
+            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
+          />
+          <input
+            placeholder="光圈（如 f/2.2）"
             value={exif.aperture || ""}
             onChange={(e) => setExif({ ...exif, aperture: e.target.value })}
+            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
+          />
+          <input
+            placeholder="快门（如 1/640s）"
+            value={exif.shutterSpeed || ""}
+            onChange={(e) => setExif({ ...exif, shutterSpeed: e.target.value })}
+            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
+          />
+          <input
+            placeholder="ISO（如 ISO 100）"
+            value={exif.iso || ""}
+            onChange={(e) => setExif({ ...exif, iso: e.target.value })}
             className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono"
           />
         </div>
@@ -173,18 +235,24 @@ export function PhotosPanel() {
           disabled={saving}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--fg)] text-[var(--bg)]"
         >
-          <Plus className="w-3.5 h-3.5" /> {saving ? "保存中..." : "保存到相册"}
+          {editingId ? <Save className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+          {saving ? "保存中..." : editingId ? "保存修改" : "保存到相册"}
         </button>
       </form>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {items.map((p) => (
-          <div key={p.id} className="bento-card rounded-2xl overflow-hidden">
+          <div
+            key={p.id}
+            className={`bento-card rounded-2xl overflow-hidden ${
+              editingId === p.id ? "ba-accent-border" : ""
+            }`}
+          >
             <div className="h-40 relative">
-              <PhotoArtwork photo={p} />
+              <PhotoArtwork photo={p} width={640} />
               {p.tone && (
                 <span className="absolute top-2 right-2 text-xs font-mono px-2 py-0.5 rounded bg-black/60 text-white">
-                  {p.tone.notation}
+                  {p.tone.type}
                 </span>
               )}
             </div>
@@ -195,13 +263,24 @@ export function PhotosPanel() {
                   {p.location} · {p.date}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => handleDelete(p.id)}
-                className="p-1.5 rounded-lg border border-[var(--border)] text-red-500 hover:bg-red-500/10 shrink-0"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  title="编辑照片"
+                  onClick={() => startEdit(p)}
+                  className="p-1.5 rounded-lg border border-[var(--border)] hover:ba-accent-border"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title="删除照片"
+                  onClick={() => handleDelete(p.id)}
+                  className="p-1.5 rounded-lg border border-[var(--border)] text-red-500 hover:bg-red-500/10"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         ))}

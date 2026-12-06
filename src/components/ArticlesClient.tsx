@@ -10,10 +10,18 @@ export function ArticlesClient({ articles }: { articles: Article[] }) {
   const [category, setCategory] = useState("全部");
   const [query, setQuery] = useState("");
 
-  const categories = useMemo(() => {
-    const set = new Set(articles.map((a) => a.category).filter(Boolean));
-    return ["全部", ...Array.from(set)];
+  const categoryCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of articles) {
+      if (a.category) map.set(a.category, (map.get(a.category) || 0) + 1);
+    }
+    return map;
   }, [articles]);
+
+  const categories = useMemo(
+    () => ["全部", ...Array.from(categoryCounts.keys())],
+    [categoryCounts]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -66,7 +74,10 @@ export function ArticlesClient({ articles }: { articles: Article[] }) {
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--fg)]"
             }`}
           >
-            {c}
+            {c}{" "}
+            <span className="font-mono opacity-65">
+              ({c === "全部" ? articles.length : categoryCounts.get(c) || 0})
+            </span>
           </button>
         ))}
       </div>

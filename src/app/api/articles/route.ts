@@ -38,6 +38,8 @@ export async function POST(request: Request) {
       category: body.category?.trim() || "随笔",
       tags: Array.isArray(body.tags) ? body.tags : [],
       cover: body.cover || "",
+      externalUrl: body.externalUrl?.trim() || "",
+      sourceType: body.sourceType?.trim() || "",
       status: body.status === "draft" ? "draft" : "published",
       views: body.views ?? 0,
       likes: body.likes ?? 0,

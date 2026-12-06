@@ -300,6 +300,20 @@ export function LifeClient({
                       </div>
                       <div className="text-sm font-medium">{r.title}</div>
                       <p className="text-xs text-[var(--muted)]">{r.description}</p>
+                      {r.images && r.images.length > 0 && (
+                        <div className="grid grid-cols-3 gap-1.5 pt-1.5">
+                          {r.images.slice(0, 3).map((img, i) => (
+                            <a key={i} href={img} target="_blank" rel="noopener noreferrer">
+                              <img
+                                src={ossImageUrl(img, 400)}
+                                alt={`${r.title}-${i + 1}`}
+                                className="w-full h-16 object-cover rounded-lg border border-[var(--border)]"
+                                loading="lazy"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

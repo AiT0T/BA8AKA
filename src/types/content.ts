@@ -39,6 +39,14 @@ export interface SiteConfig {
   };
 }
 
+export interface ArticleCategory {
+  id: string;
+  name: string;
+  order: number;
+  description?: string;
+  createdAt: string;
+}
+
 export interface Article {
   id: string;
   title: string;
@@ -227,6 +235,7 @@ export interface RequirementItem {
 
 export interface CollectionMap {
   site: SiteConfig;
+  articleCategories: ArticleCategory[];
   articles: Article[];
   inspirations: Inspiration[];
   photos: Photo[];

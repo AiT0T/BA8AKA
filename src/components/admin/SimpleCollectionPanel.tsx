@@ -1,18 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Check, Edit3, Plus, Save, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, Edit3, Plus, RefreshCw, Save, Trash2, X } from "lucide-react";
 import { useApp } from "@/components/ThemeProvider";
 import { UploadButton } from "./UploadButton";
 
 export interface FieldSpec {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "date" | "number" | "select" | "tags" | "image";
+  type?: "text" | "textarea" | "date" | "number" | "select" | "tags" | "image" | "images";
   required?: boolean;
   placeholder?: string;
   options?: { value: string; label: string }[];
   defaultValue?: string | number;
+  suggestFromExisting?: boolean;
 }
 
 export interface CollectionPanelConfig {
@@ -25,6 +26,7 @@ export interface CollectionPanelConfig {
   secondaryKey?: string;
   badgeKey?: string;
   approveToggle?: boolean;
+  quickStatusCycle?: { field: string; values: string[]; labels: Record<string, string> };
   transformPayload?: (values: Record<string, string>) => Record<string, unknown>;
   toFormValues?: (item: Record<string, unknown>) => Record<string, string>;
 }
@@ -71,6 +73,21 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
     load();
   }, [load]);
 
+  // Unique existing values per field for datalist autocomplete (e.g. bookmark categories)
+  const suggestionsByField = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const f of config.fields) {
+      if (!f.suggestFromExisting) continue;
+      const set = new Set<string>();
+      for (const item of items) {
+        const val = item[f.name];
+        if (typeof val === "string" && val.trim()) set.add(val.trim());
+      }
+      map[f.name] = Array.from(set);
+    }
+    return map;
+  }, [config.fields, items]);
+
   const startEdit = (item: Record<string, unknown>) => {
     const id = String(item.id || "");
     if (!id) return;
@@ -82,7 +99,7 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
       for (const f of config.fields) {
         const val = item[f.name];
         if (Array.isArray(val)) {
-          nextForm[f.name] = val.join(", ");
+          nextForm[f.name] = f.type === "images" ? val.join("\n") : val.join(", ");
         } else if (val !== undefined && val !== null) {
           nextForm[f.name] = String(val);
         } else {
@@ -114,6 +131,11 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
           if (f.type === "tags") {
             payload[f.name] = val
               .split(/[,，]/)
+              .map((s) => s.trim())
+              .filter(Boolean);
+          } else if (f.type === "images") {
+            payload[f.name] = val
+              .split(/\r?\n/)
               .map((s) => s.trim())
               .filter(Boolean);
           } else if (f.type === "number") {
@@ -167,6 +189,24 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
     }
   };
 
+  const handleCycleStatus = async (item: Record<string, unknown>) => {
+    const cycle = config.quickStatusCycle;
+    if (!cycle) return;
+    const cur = String(item[cycle.field] || cycle.values[0]);
+    const idx = cycle.values.indexOf(cur);
+    const nextVal = cycle.values[(idx + 1) % cycle.values.length];
+    const res = await fetch(config.endpoint, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: item.id, [cycle.field]: nextVal }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      toast(`状态已切换为：${cycle.labels[nextVal] || nextVal}`);
+      await load();
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -199,7 +239,8 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {config.fields.map((f) => {
-            const spanFull = f.type === "textarea" || f.type === "image";
+            const spanFull = f.type === "textarea" || f.type === "image" || f.type === "images";
+            const listId = f.suggestFromExisting ? `dl-${config.endpoint}-${f.name}` : undefined;
             return (
               <div key={f.name} className={spanFull ? "sm:col-span-2 space-y-1" : "space-y-1"}>
                 <label className="text-[var(--muted)] block">
@@ -240,15 +281,50 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
                       onUploaded={(url) => setForm((p) => ({ ...p, [f.name]: url }))}
                     />
                   </div>
+                ) : f.type === "images" ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[var(--muted)]">
+                        每行一个图片 URL（编辑已有游记时保留全部多图）
+                      </span>
+                      <UploadButton
+                        folder="media"
+                        label="追加上传图片"
+                        onUploaded={(url) =>
+                          setForm((p) => ({
+                            ...p,
+                            [f.name]: p[f.name]?.trim() ? `${p[f.name].trim()}\n${url}` : url,
+                          }))
+                        }
+                      />
+                    </div>
+                    <textarea
+                      rows={3}
+                      placeholder="https://..."
+                      value={form[f.name] || ""}
+                      onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] outline-none focus:ba-accent-border"
+                    />
+                  </div>
                 ) : (
-                  <input
-                    type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"}
-                    required={f.required}
-                    placeholder={f.placeholder}
-                    value={form[f.name] || ""}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] outline-none focus:ba-accent-border"
-                  />
+                  <>
+                    <input
+                      type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"}
+                      required={f.required}
+                      list={listId}
+                      placeholder={f.placeholder}
+                      value={form[f.name] || ""}
+                      onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] outline-none focus:ba-accent-border"
+                    />
+                    {listId && suggestionsByField[f.name]?.length > 0 && (
+                      <datalist id={listId}>
+                        {suggestionsByField[f.name].map((s) => (
+                          <option key={s} value={s} />
+                        ))}
+                      </datalist>
+                    )}
+                  </>
                 )}
               </div>
             );
@@ -271,7 +347,11 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
             const id = String(item.id || "");
             const primary = String(item[config.primaryKey] || "未命名");
             const secondary = config.secondaryKey ? String(item[config.secondaryKey] || "") : "";
-            const badge = config.badgeKey ? String(item[config.badgeKey] || "") : "";
+            const rawBadge = config.badgeKey ? String(item[config.badgeKey] || "") : "";
+            const badge =
+              config.quickStatusCycle && config.badgeKey === config.quickStatusCycle.field
+                ? config.quickStatusCycle.labels[rawBadge] || rawBadge
+                : rawBadge;
             return (
               <div
                 key={id}
@@ -305,6 +385,15 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
+                  {config.quickStatusCycle && (
+                    <button
+                      type="button"
+                      onClick={() => handleCycleStatus(item)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs inline-flex items-center gap-1 hover:ba-accent-border"
+                    >
+                      <RefreshCw className="w-3 h-3" /> 切状态
+                    </button>
+                  )}
                   {config.approveToggle && (
                     <button
                       type="button"

@@ -37,6 +37,12 @@ export const SEED_DATA: CollectionMap = {
         "BA8AKA 个人网站：技术文章、灵感短波、EXIF 影调相册、作品与生活记录。",
     },
   },
+  articleCategories: [
+    { id: "cat-ham", name: "业余无线电", order: 1, createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "cat-ai", name: "AI人工智能", order: 2, createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "cat-homelab", name: "家庭网络设备", order: 3, createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "cat-dev", name: "前端工程", order: 4, createdAt: "2026-01-01T00:00:00.000Z" },
+  ],
   articles: [
     {
       id: "art-ba8aka-v2-architecture",

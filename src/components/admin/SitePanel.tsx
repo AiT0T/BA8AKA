@@ -165,7 +165,7 @@ export function SitePanel() {
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="text-[var(--muted)]">一句话简介</span>
+            <span className="text-[var(--muted)]">身份标签（如 数字游民）</span>
             <input
               value={form.author.bio}
               onChange={(e) =>
@@ -174,6 +174,44 @@ export function SitePanel() {
               className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
             />
           </label>
+
+          <label className="block space-y-1">
+            <span className="text-[var(--muted)]">个人详细介绍（首页 Hero 展示）</span>
+            <textarea
+              rows={3}
+              value={form.author.description || ""}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  author: { ...form.author, description: e.target.value },
+                })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
+            />
+          </label>
+
+          <div className="space-y-1">
+            <span className="text-[var(--muted)]">作者头像</span>
+            <div className="flex items-center gap-2">
+              <input
+                value={form.author.avatar || ""}
+                onChange={(e) =>
+                  setForm({ ...form, author: { ...form.author, avatar: e.target.value } })
+                }
+                placeholder="头像 URL 或点击上传"
+                className="flex-1 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]"
+              />
+              <UploadButton
+                folder="site"
+                label="上传头像"
+                onUploaded={(url) =>
+                  setForm((prev) =>
+                    prev ? { ...prev, author: { ...prev.author, avatar: url } } : prev
+                  )
+                }
+              />
+            </div>
+          </div>
 
           {(
             [

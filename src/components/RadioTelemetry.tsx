@@ -22,9 +22,9 @@ interface BandPreset {
 }
 
 const BANDS: BandPreset[] = [
-  { id: "hf", freq: "7.050 MHz", mode: "HF·LSB", waveFreq: 0.032, waveSpeed: 0.048, harmonic: 0.06, baseS: 5 },
-  { id: "sat", freq: "145.800 MHz", mode: "SAT·FM", waveFreq: 0.052, waveSpeed: 0.068, harmonic: 0.095, baseS: 6 },
-  { id: "uv", freq: "438.500 MHz", mode: "UV·DMR", waveFreq: 0.078, waveSpeed: 0.092, harmonic: 0.13, baseS: 7 },
+  { id: "uhf-hi", freq: "439.450 MHz", mode: "UHF·FM", waveFreq: 0.068, waveSpeed: 0.082, harmonic: 0.115, baseS: 7 },
+  { id: "uhf-main", freq: "438.450 MHz", mode: "UHF·FM", waveFreq: 0.056, waveSpeed: 0.07, harmonic: 0.095, baseS: 6 },
+  { id: "air", freq: "124.850 MHz", mode: "AIR·AM", waveFreq: 0.036, waveSpeed: 0.052, harmonic: 0.068, baseS: 5 },
 ];
 
 export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps) {

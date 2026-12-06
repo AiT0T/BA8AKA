@@ -6,6 +6,7 @@ import { SEED_DATA } from "./seed";
 
 const ALL_COLLECTIONS: CollectionName[] = [
   "site",
+  "articleCategories",
   "articles",
   "inspirations",
   "photos",
