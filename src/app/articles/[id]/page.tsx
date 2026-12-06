@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { readCollection } from "@/lib/storage";
 import { ArticleDetailClient } from "@/components/ArticleDetailClient";
 
@@ -15,6 +15,11 @@ export default async function ArticleDetailPage({
 
   if (!article) {
     notFound();
+  }
+
+  // External articles (Feishu / WeChat / other platforms) jump directly to source
+  if (article.externalUrl?.trim()) {
+    redirect(article.externalUrl.trim());
   }
 
   return <ArticleDetailClient article={article} />;

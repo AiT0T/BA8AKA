@@ -17,7 +17,7 @@ const EMPTY_FORM = {
   tags: "",
   summary: "",
   cover: "",
-  sourceType: "" as "" | "feishu" | "wechat",
+  sourceType: "" as "" | "feishu" | "wechat" | "other",
   externalUrl: "",
   status: "published" as "published" | "draft",
   content: "",
@@ -122,10 +122,11 @@ export function ArticlesPanel() {
       tags: (a.tags || []).join(", "),
       summary: a.summary,
       cover: a.cover || "",
-      sourceType: (a.sourceType === "feishu" || a.sourceType === "wechat" ? a.sourceType : "") as
-        | ""
-        | "feishu"
-        | "wechat",
+      sourceType: (a.sourceType === "feishu" || a.sourceType === "wechat" || a.sourceType === "other"
+        ? a.sourceType
+        : a.externalUrl?.trim()
+        ? "other"
+        : "") as "" | "feishu" | "wechat" | "other",
       externalUrl: a.externalUrl || "",
       status: a.status,
       content: a.content,
@@ -261,17 +262,21 @@ export function ArticlesPanel() {
           <select
             value={form.sourceType}
             onChange={(e) =>
-              setForm({ ...form, sourceType: e.target.value as "" | "feishu" | "wechat" })
+              setForm({
+                ...form,
+                sourceType: e.target.value as "" | "feishu" | "wechat" | "other",
+              })
             }
             className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]"
           >
             <option value="">来源：本站原创正文</option>
             <option value="feishu">来源：飞书云文档</option>
             <option value="wechat">来源：微信公众号</option>
+            <option value="other">来源：其他外链平台</option>
           </select>
 
           <input
-            placeholder="站外原文链接（飞书 / 微信文章 URL，可选）"
+            placeholder="站外原文链接（填写后前台点击将直接跳转原文，可选）"
             value={form.externalUrl}
             onChange={(e) => setForm({ ...form, externalUrl: e.target.value })}
             className="md:col-span-2 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] font-mono"
@@ -474,10 +479,10 @@ export function ArticlesPanel() {
             <div className="flex items-center gap-2 shrink-0">
               {a.status === "published" && (
                 <a
-                  href={`/articles/${a.id}`}
+                  href={a.externalUrl?.trim() || `/articles/${a.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="前台查看"
+                  title={a.externalUrl?.trim() ? "直接打开原文" : "前台查看"}
                   className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--muted)] hover:ba-accent-text"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />

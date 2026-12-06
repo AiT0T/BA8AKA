@@ -408,7 +408,7 @@ export function OverviewClient({
         <div className="flex items-center justify-between">
           <div>
             <div className="text-xs font-mono text-[var(--muted)]">LATEST WRITING</div>
-            <h2 className="text-lg font-semibold mt-0.5">最新技术文章</h2>
+            <h2 className="text-lg font-semibold mt-0.5">最近文章</h2>
           </div>
           <Link href="/articles" className="text-xs ba-accent-text hover:underline">
             查看全部文章 →
@@ -416,34 +416,67 @@ export function OverviewClient({
         </div>
 
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden">
-          {articles.map((a) => (
-            <Link
-              key={a.id}
-              href={`/articles/${a.id}`}
-              className="p-4 sm:px-5 hover:bg-[var(--bg)]/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 group"
-            >
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted)]">
-                    {a.category}
-                  </span>
-                  {a.externalUrl && (
-                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text">
-                      {a.sourceType === "wechat" ? "微信 ↗" : "飞书 ↗"}
+          {articles.map((a) => {
+            const extUrl = a.externalUrl?.trim();
+            const rowClass =
+              "p-4 sm:px-5 hover:bg-[var(--bg)]/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 group";
+            const rowContent = (
+              <>
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted)]">
+                      {a.category}
                     </span>
-                  )}
-                  <h3 className="text-sm font-semibold group-hover:ba-accent-text transition-colors">
-                    {a.title}
-                  </h3>
+                    {extUrl && (
+                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text">
+                        {a.sourceType === "wechat"
+                          ? "微信 ↗"
+                          : a.sourceType === "feishu"
+                          ? "飞书 ↗"
+                          : "外链 ↗"}
+                      </span>
+                    )}
+                    <h3 className="text-sm font-semibold group-hover:ba-accent-text transition-colors">
+                      {a.title}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-[var(--muted)] line-clamp-1">{a.summary}</p>
                 </div>
-                <p className="text-xs text-[var(--muted)] line-clamp-1">{a.summary}</p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0 text-xs font-mono text-[var(--muted)]">
-                <span>{formatDateShort(a.createdAt)}</span>
-                <span>· {a.views} 阅</span>
-              </div>
-            </Link>
-          ))}
+                <div className="flex items-center gap-3 shrink-0 text-xs font-mono text-[var(--muted)]">
+                  <span>{formatDateShort(a.createdAt)}</span>
+                  <span>· {a.views} 阅</span>
+                </div>
+              </>
+            );
+
+            if (extUrl) {
+              return (
+                <a
+                  key={a.id}
+                  href={extUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    fetch(`/api/articles/${a.id}/stats`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ type: "view" }),
+                      keepalive: true,
+                    }).catch(() => {});
+                  }}
+                  className={rowClass}
+                >
+                  {rowContent}
+                </a>
+              );
+            }
+
+            return (
+              <Link key={a.id} href={`/articles/${a.id}`} className={rowClass}>
+                {rowContent}
+              </Link>
+            );
+          })}
         </div>
       </section>
 

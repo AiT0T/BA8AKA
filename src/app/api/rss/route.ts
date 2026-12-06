@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const site = await readCollection("site");
 
   const feed = new RSS({
-    title: `${site.callsign} · ${type === "articles" ? "技术文章" : "书签导航"}`,
+    title: `${site.callsign} · ${type === "articles" ? "文章" : "书签导航"}`,
     description: site.seo?.description || site.description,
     feed_url: `${baseUrl}/api/rss?type=${type}`,
     site_url: `${baseUrl}/${type === "articles" ? "articles" : "bookmarks"}`,
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
       feed.item({
         title: a.title,
         description: a.summary || a.content.slice(0, 200),
-        url: `${baseUrl}/articles/${a.id}`,
+        url: a.externalUrl?.trim() || `${baseUrl}/articles/${a.id}`,
         guid: a.id,
         date: a.updatedAt || a.createdAt,
         categories: [a.category, ...(a.tags || [])],

@@ -40,7 +40,7 @@ export function ArticlesClient({ articles }: { articles: Article[] }) {
     <div className="space-y-6 fade-up">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-mono ba-accent-text">WRITING · 技术文章</div>
+          <div className="text-xs font-mono ba-accent-text">WRITING · 文章</div>
           <h1 className="text-2xl font-bold mt-1">文章与笔记</h1>
           <p className="text-xs text-[var(--muted)] mt-1">
             共 {articles.length} 篇公开文章 · 支持 Markdown / GFM 与{" "}
@@ -84,47 +84,79 @@ export function ArticlesClient({ articles }: { articles: Article[] }) {
 
       <div className="grid grid-cols-1 gap-3.5">
         {filtered.length > 0 ? (
-          filtered.map((a) => (
-            <Link
-              key={a.id}
-              href={`/articles/${a.id}`}
-              className="bento-card rounded-2xl p-5 space-y-2.5 block group"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--muted)]">
-                <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-md ba-accent-soft ba-accent-text">
-                    {a.category}
+          filtered.map((a) => {
+            const extUrl = a.externalUrl?.trim();
+            const cardClass = "bento-card rounded-2xl p-5 space-y-2.5 block group";
+            const cardBody = (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--muted)]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-md ba-accent-soft ba-accent-text">
+                      {a.category}
+                    </span>
+                    {extUrl && (
+                      <span className="px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted)]">
+                        {a.sourceType === "wechat"
+                          ? "微信 ↗"
+                          : a.sourceType === "feishu"
+                          ? "飞书 ↗"
+                          : "外链 ↗"}
+                      </span>
+                    )}
+                  </div>
+                  <span>
+                    {formatDateShort(a.createdAt)} · {a.readTime} · {a.views} 阅 · ♥ {a.likes}
                   </span>
-                  {a.externalUrl && (
-                    <span className="px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted)]">
-                      {a.sourceType === "wechat" ? "微信 ↗" : a.sourceType === "feishu" ? "飞书 ↗" : "外链 ↗"}
-                    </span>
-                  )}
                 </div>
-                <span>
-                  {formatDateShort(a.createdAt)} · {a.readTime} · {a.views} 阅 · ♥ {a.likes}
-                </span>
-              </div>
-              <h2 className="text-base sm:text-lg font-semibold group-hover:ba-accent-text transition-colors">
-                {a.title}
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
-                {a.summary}
-              </p>
-              {a.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {a.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] text-[var(--muted)]"
-                    >
-                      #{t}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </Link>
-          ))
+                <h2 className="text-base sm:text-lg font-semibold group-hover:ba-accent-text transition-colors">
+                  {a.title}
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+                  {a.summary}
+                </p>
+                {a.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {a.tags.map((t) => (
+                      <span
+                        key={t}
+                        className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] text-[var(--muted)]"
+                      >
+                        #{t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            );
+
+            if (extUrl) {
+              return (
+                <a
+                  key={a.id}
+                  href={extUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    fetch(`/api/articles/${a.id}/stats`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ type: "view" }),
+                      keepalive: true,
+                    }).catch(() => {});
+                  }}
+                  className={cardClass}
+                >
+                  {cardBody}
+                </a>
+              );
+            }
+
+            return (
+              <Link key={a.id} href={`/articles/${a.id}`} className={cardClass}>
+                {cardBody}
+              </Link>
+            );
+          })
         ) : (
           <div className="p-10 text-center text-xs text-[var(--muted)] border border-[var(--border)] rounded-2xl">
             没有匹配的文章
