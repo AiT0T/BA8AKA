@@ -130,7 +130,8 @@ const PANEL_CONFIGS: Record<
       { name: "tags", label: "技术标签（逗号分隔）", type: "tags", placeholder: "Next.js, TypeScript" },
       { name: "url", label: "访问链接（可选）", placeholder: "https:// 或 /life" },
       { name: "github", label: "GitHub 链接（可选）", placeholder: "https://github.com/..." },
-      { name: "cover", label: "封面图（可选）", type: "image" },
+      { name: "cover", label: "主封面图（可选）", type: "image" },
+      { name: "images", label: "项目多张截图（可选，每行一个 URL）", type: "images" },
       { name: "description", label: "项目描述", type: "textarea", required: true },
     ],
   },
@@ -151,7 +152,7 @@ const PANEL_CONFIGS: Record<
   travels: {
     endpoint: "/api/travels",
     title: "旅行记录管理",
-    subtitle: "目的地、日期、天气、同行人员、花费、多图与游记心得",
+    subtitle: "目的地、日期、天气、同行人员、花费、多图、2GB 大视频直传与游记心得",
     primaryKey: "title",
     secondaryKey: "destination",
     badgeKey: "date",
@@ -166,6 +167,7 @@ const PANEL_CONFIGS: Record<
       { name: "rating", label: "评分 (1-5)", type: "number", defaultValue: 5 },
       { name: "tags", label: "标签（逗号分隔）", type: "tags", placeholder: "川西, 亲子, 旅行" },
       { name: "images", label: "游记配图（支持多张）", type: "images" },
+      { name: "videos", label: "游记视频（支持多段，单视频最大 2GB OSS 直传）", type: "videos" },
       { name: "description", label: "旅行心得", type: "textarea", required: true },
     ],
     toFormValues: (item) => ({
@@ -179,32 +181,45 @@ const PANEL_CONFIGS: Record<
       rating: String(item.rating ?? 5),
       tags: Array.isArray(item.tags) ? item.tags.join(", ") : "",
       images: Array.isArray(item.images) ? item.images.join("\n") : "",
+      videos: Array.isArray(item.videos) && item.videos.length > 0 ? JSON.stringify(item.videos) : "",
       description: String(item.description || ""),
     }),
-    transformPayload: (v) => ({
-      title: v.title,
-      destination: v.destination,
-      date: v.date,
-      weather: v.weather,
-      transportation: v.transportation,
-      companions: v.companions,
-      cost: v.cost ? Number(v.cost) : undefined,
-      rating: Number(v.rating) || 5,
-      tags: (v.tags || "")
-        .split(/[,，]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      images: (v.images || "")
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      description: v.description,
-    }),
+    transformPayload: (v) => {
+      let videos: { url: string; title?: string }[] = [];
+      if (v.videos?.trim()) {
+        try {
+          const parsed = JSON.parse(v.videos);
+          if (Array.isArray(parsed)) videos = parsed;
+        } catch {
+          videos = [];
+        }
+      }
+      return {
+        title: v.title,
+        destination: v.destination,
+        date: v.date,
+        weather: v.weather,
+        transportation: v.transportation,
+        companions: v.companions,
+        cost: v.cost ? Number(v.cost) : undefined,
+        rating: Number(v.rating) || 5,
+        tags: (v.tags || "")
+          .split(/[,，]/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+        images: (v.images || "")
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+        videos,
+        description: v.description,
+      };
+    },
   },
   fitness: {
     endpoint: "/api/fitness",
     title: "健康记录管理",
-    subtitle: "按月自动分组统计记录条数、时长与跑量（支持配图）",
+    subtitle: "按月自动分组统计记录条数、时长与跑量（支持配图与视频）",
     primaryKey: "title",
     secondaryKey: "description",
     badgeKey: "date",
@@ -215,6 +230,7 @@ const PANEL_CONFIGS: Record<
       { name: "distanceKm", label: "距离 km（可选）", type: "number" },
       { name: "durationMin", label: "时长 分钟（可选）", type: "number" },
       { name: "images", label: "配图（可选，支持多张）", type: "images" },
+      { name: "videos", label: "运动视频（可选，最大 2GB OSS 直传）", type: "videos" },
       { name: "description", label: "复盘备注", type: "textarea", required: true },
     ],
     toFormValues: (item) => ({
@@ -224,20 +240,33 @@ const PANEL_CONFIGS: Record<
       distanceKm: item.distanceKm !== undefined && item.distanceKm !== null ? String(item.distanceKm) : "",
       durationMin: item.durationMin !== undefined && item.durationMin !== null ? String(item.durationMin) : "",
       images: Array.isArray(item.images) ? item.images.join("\n") : "",
+      videos: Array.isArray(item.videos) && item.videos.length > 0 ? JSON.stringify(item.videos) : "",
       description: String(item.description || ""),
     }),
-    transformPayload: (v) => ({
-      title: v.title,
-      date: v.date,
-      type: v.type || "运动",
-      distanceKm: v.distanceKm ? Number(v.distanceKm) : undefined,
-      durationMin: v.durationMin ? Number(v.durationMin) : undefined,
-      images: (v.images || "")
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      description: v.description,
-    }),
+    transformPayload: (v) => {
+      let videos: { url: string; title?: string }[] = [];
+      if (v.videos?.trim()) {
+        try {
+          const parsed = JSON.parse(v.videos);
+          if (Array.isArray(parsed)) videos = parsed;
+        } catch {
+          videos = [];
+        }
+      }
+      return {
+        title: v.title,
+        date: v.date,
+        type: v.type || "运动",
+        distanceKm: v.distanceKm ? Number(v.distanceKm) : undefined,
+        durationMin: v.durationMin ? Number(v.durationMin) : undefined,
+        images: (v.images || "")
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+        videos,
+        description: v.description,
+      };
+    },
   },
   workspace: {
     endpoint: "/api/workspace",

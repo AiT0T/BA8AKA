@@ -50,6 +50,9 @@ export default async function HomePage() {
     .filter((i) => i.status === "published")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+  const sortedProjects = [...projects].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
   const sortedPhotos = [...photos].sort((a, b) => b.date.localeCompare(a.date));
   const github = await getGithubContributions(site.githubUsername || "AiT0T");
   const fitnessKm = Math.round(
@@ -59,7 +62,7 @@ export default async function HomePage() {
   return (
     <OverviewClient
       articles={latestArticles}
-      projects={projects.slice(0, 3)}
+      projects={sortedProjects.slice(0, 3)}
       stacks={stacks.slice(0, 6)}
       featuredGear={workspace.slice(0, 3)}
       featuredPhoto={sortedPhotos[0] || null}

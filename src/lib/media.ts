@@ -25,3 +25,21 @@ export function ossImageUrl(
     return url;
   }
 }
+
+/**
+ * Generate a 1-second video keyframe snapshot poster via Aliyun OSS IMM/Video snapshot.
+ * Returns undefined for non-OSS URLs so <video> falls back cleanly.
+ */
+export function ossVideoPosterUrl(url?: string, width = 800): string | undefined {
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url);
+    if (!parsed.hostname.endsWith(".aliyuncs.com")) {
+      return undefined;
+    }
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}x-oss-process=video/snapshot,t_1000,f_jpg,w_${width},m_fast`;
+  } catch {
+    return undefined;
+  }
+}

@@ -126,6 +126,8 @@ export interface ProjectItem {
   url?: string;
   github?: string;
   cover?: string;
+  images?: string[];
+  highlights?: string[];
   tags: string[];
   featured?: boolean;
   createdAt: string;

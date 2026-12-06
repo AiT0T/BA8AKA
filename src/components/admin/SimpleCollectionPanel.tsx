@@ -1,14 +1,39 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Edit3, Plus, RefreshCw, Save, Trash2, X } from "lucide-react";
+import { Check, Edit3, ExternalLink, Film, Plus, RefreshCw, Save, Trash2, X } from "lucide-react";
 import { useApp } from "@/components/ThemeProvider";
 import { UploadButton } from "./UploadButton";
+import { VideoUploadButton } from "./VideoUploadButton";
+
+interface VideoEntry {
+  url: string;
+  title?: string;
+}
+
+function parseVideosField(raw: string): VideoEntry[] {
+  if (!raw?.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter((v) => v && typeof v.url === "string" && v.url.trim())
+        .map((v) => ({ url: String(v.url).trim(), title: v.title ? String(v.title) : "" }));
+    }
+  } catch {
+    // fallback: newline URLs
+  }
+  return raw
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((url) => ({ url, title: "" }));
+}
 
 export interface FieldSpec {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "date" | "number" | "select" | "tags" | "image" | "images";
+  type?: "text" | "textarea" | "date" | "number" | "select" | "tags" | "image" | "images" | "videos";
   required?: boolean;
   placeholder?: string;
   options?: { value: string; label: string }[];
@@ -99,7 +124,12 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
       for (const f of config.fields) {
         const val = item[f.name];
         if (Array.isArray(val)) {
-          nextForm[f.name] = f.type === "images" ? val.join("\n") : val.join(", ");
+          nextForm[f.name] =
+            f.type === "videos"
+              ? JSON.stringify(val)
+              : f.type === "images"
+              ? val.join("\n")
+              : val.join(", ");
         } else if (val !== undefined && val !== null) {
           nextForm[f.name] = String(val);
         } else {
@@ -138,6 +168,8 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
               .split(/\r?\n/)
               .map((s) => s.trim())
               .filter(Boolean);
+          } else if (f.type === "videos") {
+            payload[f.name] = parseVideosField(val);
           } else if (f.type === "number") {
             payload[f.name] = val === "" ? undefined : Number(val);
           } else {
@@ -239,7 +271,11 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {config.fields.map((f) => {
-            const spanFull = f.type === "textarea" || f.type === "image" || f.type === "images";
+            const spanFull =
+              f.type === "textarea" ||
+              f.type === "image" ||
+              f.type === "images" ||
+              f.type === "videos";
             const listId = f.suggestFromExisting ? `dl-${config.endpoint}-${f.name}` : undefined;
             return (
               <div key={f.name} className={spanFull ? "sm:col-span-2 space-y-1" : "space-y-1"}>
@@ -306,6 +342,12 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
                       className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] outline-none focus:ba-accent-border"
                     />
                   </div>
+                ) : f.type === "videos" ? (
+                  <VideosFieldEditor
+                    value={form[f.name] || ""}
+                    folder={config.endpoint.replace(/^\/api\//, "") || "travels"}
+                    onChange={(next) => setForm((p) => ({ ...p, [f.name]: next }))}
+                  />
                 ) : (
                   <>
                     <input
@@ -426,6 +468,108 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
           <div className="p-8 text-center text-xs text-[var(--muted)]">暂无记录</div>
         )}
       </div>
+    </div>
+  );
+}
+
+function VideosFieldEditor({
+  value,
+  folder,
+  onChange,
+}: {
+  value: string;
+  folder: string;
+  onChange: (nextJson: string) => void;
+}) {
+  const [manualUrl, setManualUrl] = useState("");
+  const videos = useMemo(() => parseVideosField(value), [value]);
+
+  const commit = (next: VideoEntry[]) => {
+    onChange(next.length > 0 ? JSON.stringify(next) : "");
+  };
+
+  const addManual = () => {
+    const url = manualUrl.trim();
+    if (!url) return;
+    commit([...videos, { url, title: "" }]);
+    setManualUrl("");
+  };
+
+  return (
+    <div className="space-y-2.5 p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <span className="text-[11px] text-[var(--muted)]">
+          浏览器直传阿里云 OSS 分片通道（不经过服务器带宽，单视频最大支持 2GB，支持 MP4/MOV/WebM/MKV）
+        </span>
+      </div>
+
+      <VideoUploadButton
+        folder={folder}
+        label="选择并直传视频到 OSS（最大 2GB）"
+        onUploaded={(v) => commit([...videos, v])}
+      />
+
+      <div className="flex items-center gap-2">
+        <input
+          value={manualUrl}
+          onChange={(e) => setManualUrl(e.target.value)}
+          placeholder="或手动粘贴已有视频直链 https://..."
+          className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] outline-none focus:ba-accent-border"
+        />
+        <button
+          type="button"
+          onClick={addManual}
+          className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:ba-accent-border text-[11px] shrink-0"
+        >
+          添加链接
+        </button>
+      </div>
+
+      {videos.length > 0 && (
+        <div className="space-y-2 pt-1">
+          {videos.map((v, idx) => (
+            <div
+              key={`${v.url}-${idx}`}
+              className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-col sm:flex-row sm:items-center gap-2"
+            >
+              <Film className="w-4 h-4 ba-accent-text shrink-0 hidden sm:block" />
+              <div className="flex-1 min-w-0 space-y-1">
+                <input
+                  value={v.title || ""}
+                  onChange={(e) => {
+                    const next = videos.map((item, i) =>
+                      i === idx ? { ...item, title: e.target.value } : item
+                    );
+                    commit(next);
+                  }}
+                  placeholder={`视频 ${idx + 1} 标题（可选）`}
+                  className="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--bg)] text-xs outline-none focus:ba-accent-border"
+                />
+                <div className="text-[11px] font-mono text-[var(--muted)] truncate">{v.url}</div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={v.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-1.5 rounded-lg border border-[var(--border)] hover:ba-accent-border"
+                  title="新窗口打开视频"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => commit(videos.filter((_, i) => i !== idx))}
+                  className="p-1.5 rounded-lg border border-[var(--border)] text-red-500 hover:bg-red-500/10"
+                  title="移除此视频"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
