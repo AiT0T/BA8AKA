@@ -1,0 +1,115 @@
+name: Build & Deploy BA8AKA 2.0 Test (test.ba8aka.com)
+
+on:
+  push:
+    branches: [v2-test]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build Next.js standalone bundle
+        env:
+          NODE_OPTIONS: --max-old-space-size=2048
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_OUTPUT_STANDALONE: "true"
+          NEXT_PUBLIC_BASE_URL: https://test.ba8aka.com
+        run: pnpm build
+
+      - name: Pack standalone artifact
+        run: |
+          set -euo pipefail
+          test -f .next/standalone/server.js
+          mkdir -p .next/standalone/.next .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+          if [ -d public ]; then
+            cp -r public/. .next/standalone/public/
+          fi
+          TAR="ba8aka-test-${{ github.sha }}.tgz"
+          tar -czf "$TAR" -C .next/standalone .
+          ls -lh "$TAR"
+          echo "TAR_FILE=$TAR" >> "$GITHUB_ENV"
+
+      - name: Upload standalone bundle to Chengdu ECS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: 8.156.37.221
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          source: ${{ env.TAR_FILE }}
+          target: /srv/ba8aka-test/releases/
+
+      - name: Unpack, link shared data & reload ba8aka-test (isolated from production)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: 8.156.37.221
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -euo pipefail
+            TAR="ba8aka-test-${{ github.sha }}.tgz"
+            BASE="/srv/ba8aka-test"
+            REL="$BASE/releases"
+            SHARED="$BASE/shared"
+            CUR="$BASE/current"
+            DIR="$REL/ba8aka-test-${{ github.sha }}"
+
+            mkdir -p "$REL" "$SHARED/data" "$SHARED/uploads"
+            if [ ! -f "$SHARED/.env.local" ]; then
+              echo "ERROR: $SHARED/.env.local 不存在"
+              exit 1
+            fi
+
+            rm -rf "$DIR"
+            mkdir -p "$DIR"
+            tar -xzf "$REL/$TAR" -C "$DIR"
+            rm -f "$REL/$TAR"
+
+            # 持久化挂载测试站独立环境变量与 JSON 数据目录（绝不触碰正式站 /srv/ba8aka）
+            ln -sfn "$SHARED/.env.local" "$DIR/.env.local"
+            rm -rf "$DIR/data"
+            ln -sfn "$SHARED/data" "$DIR/data"
+            mkdir -p "$DIR/public"
+            rm -rf "$DIR/public/uploads"
+            ln -sfn "$SHARED/uploads" "$DIR/public/uploads"
+
+            ln -sfn "$DIR" "$CUR"
+            cd "$CUR"
+
+            # 仅重启 ba8aka-test（监听 127.0.0.1:3005），正式站 ba8aka (3000) 完全不动
+            pm2 delete ba8aka-test >/dev/null 2>&1 || true
+            PORT=3005 HOSTNAME=127.0.0.1 NODE_ENV=production DATA_DIR="$SHARED/data" \
+              pm2 start server.js \
+              --name ba8aka-test \
+              --time \
+              --max-memory-restart 320M \
+              --node-args="--max-old-space-size=288"
+            pm2 save
+
+            # 仅保留最近 5 个测试版本
+            cd "$REL"
+            ls -1dt ba8aka-test-* 2>/dev/null | tail -n +6 | xargs -r rm -rf
+
+            # 健康自检（测试站 3005 + 正式站 3000 保护核验）
+            sleep 2
+            curl -fsS -o /dev/null -w "ba8aka-test (3005): HTTP %{http_code}\n" http://127.0.0.1:3005/
+            curl -fsS -o /dev/null -w "ba8aka prod (3000): HTTP %{http_code}\n" http://127.0.0.1:3000/
+            pm2 list --no-color
