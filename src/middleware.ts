@@ -42,7 +42,7 @@ export async function middleware(request: NextRequest) {
   // Protect /admin pages
   if (pathname.startsWith("/admin")) {
     if (!isAdmin) {
-      const loginUrl = new URL("/login", request.url);
+      const loginUrl = new URL("/login", process.env.NEXT_PUBLIC_BASE_URL || request.url);
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
@@ -51,7 +51,7 @@ export async function middleware(request: NextRequest) {
 
   // Redirect already authenticated admin away from /login
   if (pathname === "/login" && isAdmin) {
-    return NextResponse.redirect(new URL("/admin", request.url));
+    return NextResponse.redirect(new URL("/admin", process.env.NEXT_PUBLIC_BASE_URL || request.url));
   }
 
   // API authorization guard
