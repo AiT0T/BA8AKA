@@ -169,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </header>
 
-      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="relative z-10 flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {children}
       </main>
 

@@ -60,7 +60,7 @@ export function InspirationsClient({ initialItems }: { initialItems: Inspiration
         </p>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5">
         {tags.map((t) => (
           <button
             key={t}

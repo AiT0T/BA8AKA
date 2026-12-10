@@ -62,7 +62,7 @@ export function ArticlesClient({ articles }: { articles: Article[] }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5">
         {categories.map((c) => (
           <button
             key={c}

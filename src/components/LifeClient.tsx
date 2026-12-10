@@ -136,7 +136,7 @@ export function LifeClient({
         </p>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-1">
         {SUB_TABS.map((st) => (
           <button
             key={st.id}

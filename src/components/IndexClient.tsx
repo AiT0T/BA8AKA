@@ -74,7 +74,7 @@ export function IndexClient({
               </a>
             </p>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 max-w-full">
             {categories.map((c) => (
               <button
                 key={c}
