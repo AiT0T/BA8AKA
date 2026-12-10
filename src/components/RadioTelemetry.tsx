@@ -230,7 +230,7 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
               txState.keying ? "bg-red-500" : "ba-accent-bg led-pulse"
             }`}
           />
-          <span className="text-[var(--muted)] tracking-wider text-[10px] sm:text-xs leading-[1.15] sm:leading-normal sm:whitespace-nowrap">
+          <span className="text-[var(--muted)] tracking-normal sm:tracking-wider text-[10px] sm:text-xs leading-[1.15] sm:leading-normal sm:whitespace-nowrap">
             <span className="block sm:inline">STATION</span>
             <span className="hidden sm:inline"> </span>
             <span className="block sm:inline">TELEMETRY</span>
@@ -240,7 +240,7 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <span
             title="当前实时在线页面会话数"
-            className="px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text text-[10px] tabular-nums whitespace-nowrap shrink-0"
+            className="px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text text-[9.5px] sm:text-[10px] tabular-nums whitespace-nowrap shrink-0"
           >
             ONLINE {onlineCount}
           </span>
@@ -254,7 +254,7 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
             <span>✦</span>
             <span className="hidden sm:inline">INTRO</span>
           </button>
-          <span className="ba-accent-text tabular-nums whitespace-nowrap text-[10px] sm:text-xs">
+          <span className="ba-accent-text tabular-nums whitespace-nowrap text-[9.5px] sm:text-xs">
             {clock}
           </span>
         </div>

@@ -26,6 +26,15 @@ export function AmbientMotion() {
   const dotRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
   const [cursorEnabled, setCursorEnabled] = useState(true);
+  const [isDesktopPointer, setIsDesktopPointer] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: fine)");
+    const update = () => setIsDesktopPointer(mq.matches);
+    update();
+    mq.addEventListener?.("change", update);
+    return () => mq.removeEventListener?.("change", update);
+  }, []);
 
   useEffect(() => {
     try {
@@ -193,7 +202,7 @@ export function AmbientMotion() {
       document.removeEventListener("pointerleave", onLeave);
       cancelAnimationFrame(rafId);
     };
-  }, [theme, cursorEnabled, pathname]);
+  }, [theme, cursorEnabled, pathname, isDesktopPointer]);
 
   // 2. Top 2px reading/scroll progress line
   useEffect(() => {
@@ -264,41 +273,46 @@ export function AmbientMotion() {
         style={{ opacity: 0, transform: "scaleX(0)" }}
       />
 
-      {/* Ultra-subtle damped cursor ambient glow */}
-      <div
-        ref={glowRef}
-        aria-hidden="true"
-        className="fixed top-0 left-0 w-[460px] h-[460px] rounded-full pointer-events-none z-0 transition-opacity duration-500 will-change-transform"
-        style={{
-          opacity: 0,
-          background:
-            "radial-gradient(circle, var(--ba-accent) 0%, transparent 68%)",
-          filter: "blur(36px)",
-        }}
-      />
+      {/* Desktop-only GPU cursor & glow layers (omitted on touch phones for 60-120fps scrolling) */}
+      {isDesktopPointer && (
+        <>
+          {/* Ultra-subtle damped cursor ambient glow */}
+          <div
+            ref={glowRef}
+            aria-hidden="true"
+            className="fixed top-0 left-0 w-[460px] h-[460px] rounded-full pointer-events-none z-0 transition-opacity duration-500 will-change-transform"
+            style={{
+              opacity: 0,
+              background:
+                "radial-gradient(circle, var(--ba-accent) 0%, transparent 68%)",
+              filter: "blur(36px)",
+            }}
+          />
 
-      {/* BA8AKA Precision Reticle Outer Ring (damped follow + 4 crosshair ticks) */}
-      <div
-        ref={ringRef}
-        aria-hidden="true"
-        data-mode="default"
-        className="ba-cursor-ring fixed top-0 left-0 z-[150] pointer-events-none will-change-transform"
-        style={{ opacity: 0 }}
-      >
-        <span className="ba-tick ba-tick-n" />
-        <span className="ba-tick ba-tick-s" />
-        <span className="ba-tick ba-tick-w" />
-        <span className="ba-tick ba-tick-e" />
-      </div>
+          {/* BA8AKA Precision Reticle Outer Ring (damped follow + 4 crosshair ticks) */}
+          <div
+            ref={ringRef}
+            aria-hidden="true"
+            data-mode="default"
+            className="ba-cursor-ring fixed top-0 left-0 z-[150] pointer-events-none will-change-transform"
+            style={{ opacity: 0 }}
+          >
+            <span className="ba-tick ba-tick-n" />
+            <span className="ba-tick ba-tick-s" />
+            <span className="ba-tick ba-tick-w" />
+            <span className="ba-tick ba-tick-e" />
+          </div>
 
-      {/* Zero-latency Center Precision Dot */}
-      <div
-        ref={dotRef}
-        aria-hidden="true"
-        data-mode="default"
-        className="ba-cursor-dot fixed top-0 left-0 z-[151] pointer-events-none will-change-transform"
-        style={{ opacity: 0 }}
-      />
+          {/* Zero-latency Center Precision Dot */}
+          <div
+            ref={dotRef}
+            aria-hidden="true"
+            data-mode="default"
+            className="ba-cursor-dot fixed top-0 left-0 z-[151] pointer-events-none will-change-transform"
+            style={{ opacity: 0 }}
+          />
+        </>
+      )}
     </>
   );
 }

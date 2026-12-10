@@ -59,9 +59,17 @@ html.dark[data-accent="cobalt"] {
   --ba-accent-ring: rgba(59, 130, 246, 0.42);
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background-color: var(--bg);
   color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC",
+    "Microsoft YaHei", system-ui, sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
@@ -123,14 +131,16 @@ html.ba-intro-pending::before {
   z-index: 1;
 }
 
-.bento-card:hover {
-  border-color: var(--ba-accent-ring);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.45);
-}
+@media (hover: hover) and (pointer: fine) {
+  .bento-card:hover {
+    border-color: var(--ba-accent-ring);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.45);
+  }
 
-.bento-card:hover::before {
-  opacity: 0.72;
+  .bento-card:hover::before {
+    opacity: 0.72;
+  }
 }
 
 /* Subtle interactive press feel */
