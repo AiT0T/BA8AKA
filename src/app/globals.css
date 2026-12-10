@@ -65,6 +65,19 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Match iPhone (~397px) visual density on 360px high-DPR HarmonyOS/Android screens without affecting 393px+ iPhones */
+@media (max-width: 380px) {
+  html {
+    font-size: 14.5px;
+  }
+}
+
+@media (max-width: 340px) {
+  html {
+    font-size: 13.5px;
+  }
+}
+
 body {
   background-color: var(--bg);
   color: var(--fg);
