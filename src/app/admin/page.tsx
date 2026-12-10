@@ -69,11 +69,12 @@ const PANEL_CONFIGS: Record<
       { name: "tags", label: "标签（逗号分隔）", type: "tags", placeholder: "设计, 前端, 无线电" },
       { name: "content", label: "正文", type: "textarea", required: true },
       { name: "bvid", label: "B 站链接或 BV 号（可选）", placeholder: "粘贴 B 站链接或 BV1GJ411x7h7" },
-      { name: "biliTitle", label: "B 站视频标题（可选）", placeholder: "留空将自动获取视频标题与封面" },
+      { name: "biliTitle", label: "B 站视频标题（可选）", placeholder: "留空将尝试自动获取视频标题与封面" },
+      { name: "biliCover", label: "B 站封面图（可选，建议上传或贴链接）", type: "image" },
       { name: "imageUrl", label: "配图（可选）", type: "image" },
     ],
     toFormValues: (item) => {
-      const bili = item.bilibili as { bvid?: string; title?: string } | undefined;
+      const bili = item.bilibili as { bvid?: string; title?: string; cover?: string } | undefined;
       const imgs = Array.isArray(item.images) ? item.images : [];
       return {
         title: String(item.title || ""),
@@ -81,6 +82,7 @@ const PANEL_CONFIGS: Record<
         tags: Array.isArray(item.tags) ? item.tags.join(", ") : "",
         bvid: bili?.bvid || "",
         biliTitle: bili?.title || "",
+        biliCover: bili?.cover || "",
         imageUrl: imgs[0] ? String(imgs[0]) : "",
       };
     },
@@ -98,7 +100,12 @@ const PANEL_CONFIGS: Record<
         images: v.imageUrl ? [v.imageUrl] : [],
         links: [],
         bilibili: cleanBvid
-          ? { bvid: cleanBvid, title: v.biliTitle?.trim() || undefined, page: 1 }
+          ? {
+              bvid: cleanBvid,
+              title: v.biliTitle?.trim() || undefined,
+              cover: v.biliCover?.trim() || undefined,
+              page: 1,
+            }
           : undefined,
         status: "published",
       };

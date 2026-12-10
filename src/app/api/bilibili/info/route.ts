@@ -67,11 +67,31 @@ function parseMetaFromHtml(html: string, bvid: string): Omit<BiliVideoMeta, "cac
   return { bvid, title, cover };
 }
 
-async function fetchFromApi(bvid: string): Promise<Omit<BiliVideoMeta, "cachedAt"> | null> {
+async function getBuvidCookie(): Promise<string> {
+  try {
+    const res = await fetch("https://api.bilibili.com/x/frontend/finger/spi", {
+      headers: BROWSER_HEADERS,
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return "";
+    const json = (await res.json()) as { data?: { b_3?: string; b_4?: string } };
+    const b3 = json.data?.b_3 || "";
+    const b4 = json.data?.b_4 || "";
+    if (!b3) return "";
+    return `buvid3=${b3}; buvid4=${b4}`;
+  } catch {
+    return "";
+  }
+}
+
+async function fetchFromApi(bvid: string, cookie = ""): Promise<Omit<BiliVideoMeta, "cachedAt"> | null> {
   try {
     const res = await fetch(
       `https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`,
-      { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(4500) }
+      {
+        headers: cookie ? { ...BROWSER_HEADERS, Cookie: cookie } : BROWSER_HEADERS,
+        signal: AbortSignal.timeout(4500),
+      }
     );
     if (!res.ok) return null;
     const json = (await res.json()) as {
@@ -124,8 +144,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(cached);
   }
 
+  const cookie = await getBuvidCookie();
   const resolved =
-    (await fetchFromApi(bvid)) ||
+    (await fetchFromApi(bvid, cookie)) ||
     (await fetchFromHtml(`https://www.bilibili.com/video/${encodeURIComponent(bvid)}/`, bvid)) ||
     (await fetchFromHtml(`https://m.bilibili.com/video/${encodeURIComponent(bvid)}`, bvid));
 
