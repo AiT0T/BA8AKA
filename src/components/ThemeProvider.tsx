@@ -49,6 +49,17 @@ export function ThemeProvider({
     return () => clearTimeout(t);
   }, [toastMsg]);
 
+  const syncThemeColor = useCallback((t: "dark" | "light") => {
+    const color = t === "dark" ? "#0a0a0c" : "#fafafa";
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = color;
+  }, []);
+
   // Restore theme & accent from localStorage
   useEffect(() => {
     try {
@@ -57,6 +68,7 @@ export function ThemeProvider({
         savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
       setTheme(nextTheme);
       document.documentElement.classList.toggle("dark", nextTheme === "dark");
+      syncThemeColor(nextTheme);
 
       const savedAccent = localStorage.getItem("ba8aka_accent") as RadioAccent | null;
       const nextAccent: RadioAccent =
@@ -68,20 +80,22 @@ export function ThemeProvider({
     } catch {
       document.documentElement.classList.add("dark");
       document.documentElement.setAttribute("data-accent", "amber");
+      syncThemeColor("dark");
     }
-  }, []);
+  }, [syncThemeColor]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next = prev === "dark" ? "light" : "dark";
       document.documentElement.classList.toggle("dark", next === "dark");
+      syncThemeColor(next);
       try {
         localStorage.setItem("ba8aka_theme", next);
       } catch {}
       window.dispatchEvent(new Event("ba8aka:theme"));
       return next;
     });
-  }, []);
+  }, [syncThemeColor]);
 
   const setAccent = useCallback((next: RadioAccent) => {
     setAccentState(next);

@@ -57,15 +57,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AmbientMotion />
       {/* Sticky Floating Glass Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2.5 shrink-0">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <CwButton compact />
             <span className="hidden md:inline-block text-xs font-mono text-[var(--muted)] px-2 py-0.5 rounded-md border border-[var(--border)]">
               {site?.zoneLabel || "ZONE 8 · CN"}
             </span>
           </div>
 
-          <nav className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar py-1 px-1 rounded-xl border border-[var(--border)] bg-[var(--surface)]/75">
+          <nav className="flex items-center gap-0.5 sm:gap-1 min-w-0 flex-1 md:flex-initial overflow-x-auto no-scrollbar py-1 px-1 rounded-xl border border-[var(--border)] bg-[var(--surface)]/75 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] md:[mask-image:none]">
             {NAV_ITEMS.map((item) => {
               const active =
                 item.href === "/"
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+                  className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1 sm:gap-1.5 shrink-0 ${
                     active
                       ? "bg-[var(--bg)] text-[var(--fg)] shadow-xs border border-[var(--border)]"
                       : "text-[var(--muted)] hover:text-[var(--fg)] border border-transparent"
@@ -88,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Radio Accent Switcher */}
             <div
               className="hidden sm:flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)]"
@@ -116,14 +116,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               title="切换明暗主题"
               className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--fg)] transition-colors"
             >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {theme === "dark" ? <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             </button>
 
             {/* ⌘K Trigger */}
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--muted)] hover:text-[var(--fg)] transition-colors"
+              className="flex items-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--muted)] hover:text-[var(--fg)] transition-colors"
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden sm:inline font-mono">⌘K</span>
@@ -136,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               title="联系与赞赏二维码"
               className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--fg)] transition-colors"
             >
-              <QrCode className="w-4 h-4" />
+              <QrCode className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
           </div>
         </div>

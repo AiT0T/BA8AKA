@@ -48,6 +48,11 @@ export default async function RootLayout({
   return (
     <html lang="zh-CN" className="dark" data-accent="amber" suppressHydrationWarning>
       <head>
+        <meta name="theme-color" content="#0a0a0c" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <style dangerouslySetInnerHTML={{ __html: introGuardStyle }} />
         <script dangerouslySetInnerHTML={{ __html: introGuardScript }} />
       </head>
