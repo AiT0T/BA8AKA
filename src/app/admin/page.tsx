@@ -68,8 +68,8 @@ const PANEL_CONFIGS: Record<
       { name: "title", label: "标题", required: true, placeholder: "一句话概括灵感" },
       { name: "tags", label: "标签（逗号分隔）", type: "tags", placeholder: "设计, 前端, 无线电" },
       { name: "content", label: "正文", type: "textarea", required: true },
-      { name: "bvid", label: "B 站 BV 号（可选）", placeholder: "例如 BV1GJ411x7h7" },
-      { name: "biliTitle", label: "B 站视频标题（可选）", placeholder: "视频展示名称" },
+      { name: "bvid", label: "B 站链接或 BV 号（可选）", placeholder: "粘贴 B 站链接或 BV1GJ411x7h7" },
+      { name: "biliTitle", label: "B 站视频标题（可选）", placeholder: "留空将自动获取视频标题与封面" },
       { name: "imageUrl", label: "配图（可选）", type: "image" },
     ],
     toFormValues: (item) => {
@@ -84,20 +84,25 @@ const PANEL_CONFIGS: Record<
         imageUrl: imgs[0] ? String(imgs[0]) : "",
       };
     },
-    transformPayload: (v) => ({
-      title: v.title,
-      content: v.content,
-      tags: (v.tags || "")
-        .split(/[,，]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      images: v.imageUrl ? [v.imageUrl] : [],
-      links: [],
-      bilibili: v.bvid?.trim()
-        ? { bvid: v.bvid.trim(), title: v.biliTitle?.trim() || undefined, page: 1 }
-        : undefined,
-      status: "published",
-    }),
+    transformPayload: (v) => {
+      const rawBvid = (v.bvid || "").trim();
+      const bvidMatch = rawBvid.match(/BV[0-9A-Za-z]+/i);
+      const cleanBvid = bvidMatch ? bvidMatch[0] : rawBvid;
+      return {
+        title: v.title,
+        content: v.content,
+        tags: (v.tags || "")
+          .split(/[,，]/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+        images: v.imageUrl ? [v.imageUrl] : [],
+        links: [],
+        bilibili: cleanBvid
+          ? { bvid: cleanBvid, title: v.biliTitle?.trim() || undefined, page: 1 }
+          : undefined,
+        status: "published",
+      };
+    },
   },
   projects: {
     endpoint: "/api/projects",

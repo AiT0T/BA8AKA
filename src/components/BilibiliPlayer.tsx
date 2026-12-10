@@ -12,10 +12,58 @@ interface BilibiliPlayerProps {
   cover?: string;
 }
 
+function normalizeBvid(input: string): string {
+  const match = input.trim().match(/BV[0-9A-Za-z]+/i);
+  return match ? match[0] : input.trim();
+}
+
+function formatDuration(seconds?: number): string | null {
+  if (!seconds || seconds <= 0) return null;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
 export function BilibiliPlayer({ bvid, page = 1, title, cover }: BilibiliPlayerProps) {
   const id = useId();
+  const cleanBvid = useMemo(() => normalizeBvid(bvid), [bvid]);
   const [playing, setPlaying] = useState(false);
+  const [fetchedMeta, setFetchedMeta] = useState<{
+    cover?: string;
+    title?: string;
+    duration?: number;
+  }>({});
+  const [coverFailed, setCoverFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const displayCover = !coverFailed ? cover || fetchedMeta.cover : undefined;
+  const displayTitle = title || fetchedMeta.title;
+  const durationLabel = formatDuration(fetchedMeta.duration);
+
+  // Fetch cover & metadata automatically when cover prop is missing
+  useEffect(() => {
+    setCoverFailed(false);
+    if (cover || !cleanBvid) return;
+    let cancelled = false;
+
+    fetch(`/api/bilibili/info?bvid=${encodeURIComponent(cleanBvid)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { cover?: string; title?: string; duration?: number } | null) => {
+        if (cancelled || !data) return;
+        setFetchedMeta({
+          cover: data.cover,
+          title: data.title,
+          duration: data.duration,
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cleanBvid, cover]);
 
   // Stop playback when scrolled out of viewport
   useEffect(() => {
@@ -45,9 +93,9 @@ export function BilibiliPlayer({ bvid, page = 1, title, cover }: BilibiliPlayerP
   const src = useMemo(
     () =>
       `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(
-        bvid
+        cleanBvid
       )}&page=${page}&autoplay=1&danmaku=0&high_quality=1`,
-    [bvid, page]
+    [cleanBvid, page]
   );
 
   return (
@@ -57,7 +105,7 @@ export function BilibiliPlayer({ bvid, page = 1, title, cover }: BilibiliPlayerP
           <iframe
             key={src}
             src={src}
-            title={title || bvid}
+            title={displayTitle || cleanBvid}
             allow="autoplay; fullscreen; picture-in-picture"
             sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-presentation"
             referrerPolicy="no-referrer"
@@ -72,26 +120,53 @@ export function BilibiliPlayer({ bvid, page = 1, title, cover }: BilibiliPlayerP
             }}
             className="absolute inset-0 w-full h-full flex flex-col items-center justify-center gap-3 p-4 text-center group cursor-pointer"
           >
-            {cover && (
-              <img
-                src={cover}
-                alt={title || bvid}
-                className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-50 transition-opacity"
-              />
+            {displayCover && (
+              <>
+                <img
+                  src={displayCover}
+                  alt={displayTitle || cleanBvid}
+                  referrerPolicy="no-referrer"
+                  onError={() => setCoverFailed(true)}
+                  className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-90 group-hover:scale-[1.02] transition-all duration-300"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/20" />
+              </>
             )}
-            <div className="relative z-10 w-14 h-14 rounded-2xl ba-accent-soft border ba-accent-border ba-accent-text flex items-center justify-center group-hover:scale-105 transition-transform">
+
+            <div className="relative z-10 w-14 h-14 rounded-2xl ba-accent-soft border ba-accent-border ba-accent-text backdrop-blur-md flex items-center justify-center group-hover:scale-105 transition-transform shadow-lg">
               <Play className="w-6 h-6 fill-current ml-0.5" />
             </div>
-            <div className="relative z-10 space-y-0.5">
-              <div className="text-xs font-mono text-[var(--muted)]">BILIBILI · {bvid}</div>
-              {title && <div className="text-sm font-medium">{title}</div>}
+
+            <div className="relative z-10 space-y-0.5 max-w-[90%]">
+              <div
+                className={`text-xs font-mono ${
+                  displayCover ? "text-white/80" : "text-[var(--muted)]"
+                }`}
+              >
+                BILIBILI · {cleanBvid}
+              </div>
+              {displayTitle && (
+                <div
+                  className={`text-sm font-medium line-clamp-2 ${
+                    displayCover ? "text-white drop-shadow-sm" : ""
+                  }`}
+                >
+                  {displayTitle}
+                </div>
+              )}
             </div>
+
+            {durationLabel && (
+              <span className="absolute bottom-3 right-3 z-10 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-sm text-[11px] font-mono text-white/90 border border-white/15">
+                {durationLabel}
+              </span>
+            )}
           </button>
         )}
       </div>
 
       <div className="flex items-center justify-between text-xs font-mono text-[var(--muted)] px-1">
-        <span>BV: {bvid}</span>
+        <span>BV: {cleanBvid}</span>
         {playing ? (
           <button
             type="button"
