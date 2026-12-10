@@ -109,34 +109,34 @@ export function OverviewClient({
   return (
     <div className="space-y-8 fade-up">
       {/* Hero + Live STATION TELEMETRY */}
-      <section className="bento-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+      <section className="bento-card rounded-3xl p-4 sm:p-8 relative overflow-hidden">
         <div className="dot-grid absolute inset-0 opacity-45 pointer-events-none" />
-        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--bg)] text-xs font-mono">
-              <span className="w-2 h-2 rounded-full ba-accent-bg led-pulse" />
+        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
+          <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
+            <div className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--bg)] text-[11px] sm:text-xs font-mono">
+              <span className="w-2 h-2 rounded-full ba-accent-bg led-pulse shrink-0" />
               <span className="ba-accent-text font-semibold">
                 {site?.subtitle || "CQ DE BA8AKA · 个人数字空间"}
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
+            <h1 className="text-xl sm:text-4xl font-bold tracking-tight leading-snug sm:leading-tight">
               {site?.headline || "写代码、架天线，用镜头与文字记录生活的信号。"}
             </h1>
 
-            <div className="flex items-start gap-3.5">
+            <div className="flex items-start gap-3 sm:gap-3.5">
               {site?.author?.avatar && (
                 <img
                   src={ossImageUrl(site.author.avatar, 160)}
                   alt={site.author.name || "BA8AKA"}
-                  className="w-12 h-12 rounded-2xl object-cover border border-[var(--border)] shrink-0 mt-0.5 shadow-sm"
+                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl object-cover border border-[var(--border)] shrink-0 mt-0.5 shadow-sm"
                 />
               )}
-              <p className="text-sm text-[var(--muted)] leading-relaxed max-w-xl">
+              <p className="text-[13px] sm:text-sm text-[var(--muted)] leading-relaxed max-w-xl">
                 你好 👋，我是{" "}
                 <strong className="text-[var(--fg)]">{site?.author?.name || "BA8AKA"}</strong>
                 {site?.author?.bio ? (
-                  <span className="ml-1.5 text-xs font-mono px-1.5 py-0.5 rounded ba-accent-soft ba-accent-text">
+                  <span className="ml-1.5 text-[11px] sm:text-xs font-mono px-1.5 py-0.5 rounded ba-accent-soft ba-accent-text">
                     {site.author.bio}
                   </span>
                 ) : null}{" "}
@@ -145,7 +145,7 @@ export function OverviewClient({
                   href={`https://github.com/${site?.githubUsername || "AiT0T"}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-mono text-xs px-1.5 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] hover:ba-accent-border"
+                  className="font-mono text-[11px] sm:text-xs px-1.5 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] hover:ba-accent-border"
                 >
                   @{site?.githubUsername || "AiT0T"}
                 </a>
@@ -153,12 +153,12 @@ export function OverviewClient({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={handleSend73}
                 disabled={liking}
-                className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                className={`relative inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-semibold border transition-all whitespace-nowrap ${
                   liked
                     ? "ba-accent-soft ba-accent-border ba-accent-text"
                     : "bg-[var(--fg)] text-[var(--bg)] border-transparent hover:opacity-90"
@@ -170,23 +170,23 @@ export function OverviewClient({
                     className="ring-burst-73 pointer-events-none absolute inset-0 rounded-xl border-2 border-[var(--ba-accent)]"
                   />
                 )}
-                <Heart className={`w-3.5 h-3.5 ${liked ? "fill-current" : ""}`} />
+                <Heart className={`w-3.5 h-3.5 shrink-0 ${liked ? "fill-current" : ""}`} />
                 <span>{liked ? "已发送 73" : "发送 73 点赞"}</span>
                 <span className="font-mono tabular-nums">{site?.likeCount ?? 0}</span>
               </button>
 
-              <CwButton />
+              <CwButton className="w-full sm:w-auto" />
 
               <Link
                 href="/craft"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--bg)] hover:ba-accent-border transition-colors"
+                className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-medium border border-[var(--border)] bg-[var(--bg)] hover:ba-accent-border transition-colors whitespace-nowrap"
               >
                 浏览作品 & 技术栈 →
               </Link>
             </div>
 
             {site?.socialLinks && site.socialLinks.length > 0 && (
-              <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono text-[var(--muted)]">
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] sm:text-xs font-mono text-[var(--muted)]">
                 {site.socialLinks.map((link) => (
                   <a
                     key={link.id}

@@ -127,7 +127,13 @@ export function triggerCallsignCW(
   }
 }
 
-export function CwButton({ compact = false }: { compact?: boolean }) {
+export function CwButton({
+  compact = false,
+  className = "",
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
   const { site, toast } = useApp();
   const [tx, setTx] = useState(false);
   const callsign = site?.callsign || "BA8AKA";
@@ -147,13 +153,13 @@ export function CwButton({ compact = false }: { compact?: boolean }) {
         type="button"
         onClick={() => triggerCallsignCW(callsign, toast)}
         title={`点击发射 ${callsign} 莫尔斯电码呼号`}
-        className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:ba-accent-border transition-colors"
+        className={`group flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:ba-accent-border transition-colors ${className}`}
       >
-        <span className="relative flex h-2.5 w-2.5">
+        <span className="relative flex h-2.5 w-2.5 shrink-0">
           <span className="led-pulse absolute inline-flex h-full w-full rounded-full ba-accent-bg opacity-75" />
           <span className="relative inline-flex rounded-full h-2.5 w-2.5 ba-accent-bg" />
         </span>
-        <span className="font-mono font-bold tracking-wider text-sm">{callsign}</span>
+        <span className="font-mono font-bold tracking-wider text-xs sm:text-sm">{callsign}</span>
         <span className="hidden sm:inline text-xs font-mono text-[var(--muted)] group-hover:text-[var(--fg)]">
           {tx ? "TX..." : "CW ▸"}
         </span>
@@ -165,10 +171,10 @@ export function CwButton({ compact = false }: { compact?: boolean }) {
     <button
       type="button"
       onClick={() => triggerCallsignCW(callsign, toast)}
-      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--bg)] hover:ba-accent-border transition-colors"
+      className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-medium border border-[var(--border)] bg-[var(--bg)] hover:ba-accent-border transition-colors whitespace-nowrap ${className}`}
     >
       <span className="font-mono ba-accent-text">{tx ? "● TX" : "···—"}</span>
-      <span>{tx ? "正在发射呼号..." : "试听呼号电码"}</span>
+      <span>{tx ? "发射中..." : "试听呼号电码"}</span>
     </button>
   );
 }

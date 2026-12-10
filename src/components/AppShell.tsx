@@ -56,17 +56,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col relative overflow-x-clip">
       <AmbientMotion />
       {/* Sticky Floating Glass Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 shrink-0">
             <CwButton compact />
-            <span className="hidden lg:inline-block text-xs font-mono text-[var(--muted)] px-2 py-0.5 rounded-md border border-[var(--border)]">
+            <span className="hidden md:inline-block text-xs font-mono text-[var(--muted)] px-2 py-0.5 rounded-md border border-[var(--border)]">
               {site?.zoneLabel || "ZONE 8 · CN"}
             </span>
           </div>
 
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1 py-1 px-1 rounded-xl border border-[var(--border)] bg-[var(--surface)]/75">
+          <nav className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar py-1 px-1 rounded-xl border border-[var(--border)] bg-[var(--surface)]/75">
             {NAV_ITEMS.map((item) => {
               const active =
                 item.href === "/"
@@ -76,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
                     active
                       ? "bg-[var(--bg)] text-[var(--fg)] shadow-xs border border-[var(--border)]"
                       : "text-[var(--muted)] hover:text-[var(--fg)] border border-transparent"
@@ -124,7 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--muted)] hover:text-[var(--fg)] transition-colors"
+              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--muted)] hover:text-[var(--fg)] transition-colors"
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden sm:inline font-mono">⌘K</span>
@@ -141,32 +140,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
-
-        {/* Mobile Full-Width 6-Tab Nav Strip (all 6 channels visible at once, zero clipping) */}
-        <nav className="md:hidden border-t border-[var(--border)]/60 px-2.5 py-1.5 bg-[var(--bg)]/60">
-          <div className="grid grid-cols-6 gap-1">
-            {NAV_ITEMS.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap text-center transition-all flex items-center justify-center gap-1 ${
-                    active
-                      ? "ba-accent-soft ba-accent-text border ba-accent-border font-semibold"
-                      : "text-[var(--muted)] border border-transparent"
-                  }`}
-                >
-                  {active && <span className="w-1 h-1 rounded-full ba-accent-bg shrink-0" />}
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
       </header>
 
       <main className="relative z-10 flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">

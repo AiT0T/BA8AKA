@@ -223,33 +223,40 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
 
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 sm:p-4 space-y-3 shadow-sm overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] sm:text-xs font-mono">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 font-mono">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
               txState.keying ? "bg-red-500" : "ba-accent-bg led-pulse"
             }`}
           />
-          <span className="text-[var(--muted)] tracking-wider whitespace-nowrap">
-            STATION TELEMETRY
+          <span className="text-[var(--muted)] tracking-wider text-[10px] sm:text-xs leading-[1.15] sm:leading-normal sm:whitespace-nowrap">
+            <span className="block sm:inline">STATION</span>
+            <span className="hidden sm:inline"> </span>
+            <span className="block sm:inline">TELEMETRY</span>
           </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <span
             title="当前实时在线页面会话数"
             className="px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text text-[10px] tabular-nums whitespace-nowrap shrink-0"
           >
             ONLINE {onlineCount}
           </span>
-        </div>
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
           <button
             type="button"
             onClick={() => replayStationIntro(true)}
             title="重播炫酷入场动效（带 CW 呼号电码）"
-            className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[10px] text-[var(--muted)] hover:ba-accent-text hover:ba-accent-border transition-colors whitespace-nowrap shrink-0"
+            aria-label="重播入场动效"
+            className="w-6 h-6 sm:w-auto sm:h-auto rounded-full sm:rounded-md sm:px-1.5 sm:py-0.5 border border-[var(--border)] bg-[var(--surface)] text-[10px] ba-accent-text sm:text-[var(--muted)] hover:ba-accent-text hover:ba-accent-border transition-colors inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
           >
-            ✦ INTRO
+            <span>✦</span>
+            <span className="hidden sm:inline">INTRO</span>
           </button>
-          <span className="ba-accent-text tabular-nums whitespace-nowrap">{clock}</span>
+          <span className="ba-accent-text tabular-nums whitespace-nowrap text-[10px] sm:text-xs">
+            {clock}
+          </span>
         </div>
       </div>
 
