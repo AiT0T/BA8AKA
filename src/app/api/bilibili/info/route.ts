@@ -4,16 +4,20 @@ export const dynamic = "force-dynamic";
 
 interface BiliVideoMeta {
   bvid: string;
-  title: string;
-  cover: string;
+  title?: string;
+  cover?: string;
   owner?: string;
   duration?: number;
+  unavailable?: boolean;
   cachedAt: number;
 }
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const NEGATIVE_CACHE_TTL_MS = 30 * 60 * 1000;
+const COOKIE_TTL_MS = 60 * 60 * 1000;
 const MAX_CACHE_SIZE = 200;
 const metaCache = new Map<string, BiliVideoMeta>();
+let cachedCookie: { value: string; fetchedAt: number } | null = null;
 
 const BROWSER_HEADERS = {
   "User-Agent":
@@ -68,6 +72,9 @@ function parseMetaFromHtml(html: string, bvid: string): Omit<BiliVideoMeta, "cac
 }
 
 async function getBuvidCookie(): Promise<string> {
+  if (cachedCookie && Date.now() - cachedCookie.fetchedAt < COOKIE_TTL_MS) {
+    return cachedCookie.value;
+  }
   try {
     const res = await fetch("https://api.bilibili.com/x/frontend/finger/spi", {
       headers: BROWSER_HEADERS,
@@ -78,13 +85,18 @@ async function getBuvidCookie(): Promise<string> {
     const b3 = json.data?.b_3 || "";
     const b4 = json.data?.b_4 || "";
     if (!b3) return "";
-    return `buvid3=${b3}; buvid4=${b4}`;
+    const value = `buvid3=${b3}; buvid4=${b4}`;
+    cachedCookie = { value, fetchedAt: Date.now() };
+    return value;
   } catch {
     return "";
   }
 }
 
-async function fetchFromApi(bvid: string, cookie = ""): Promise<Omit<BiliVideoMeta, "cachedAt"> | null> {
+async function fetchFromApi(
+  bvid: string,
+  cookie = ""
+): Promise<{ meta: Omit<BiliVideoMeta, "cachedAt"> | null; permanentlyUnavailable?: boolean }> {
   try {
     const res = await fetch(
       `https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`,
@@ -93,7 +105,7 @@ async function fetchFromApi(bvid: string, cookie = ""): Promise<Omit<BiliVideoMe
         signal: AbortSignal.timeout(4500),
       }
     );
-    if (!res.ok) return null;
+    if (!res.ok) return { meta: null };
     const json = (await res.json()) as {
       code?: number;
       data?: {
@@ -104,23 +116,32 @@ async function fetchFromApi(bvid: string, cookie = ""): Promise<Omit<BiliVideoMe
         owner?: { name?: string };
       };
     };
-    if (json.code !== 0 || !json.data?.pic) return null;
+    if (json.code === 62002 || json.code === -404 || json.code === 62004) {
+      return { meta: null, permanentlyUnavailable: true };
+    }
+    if (json.code !== 0 || !json.data?.pic) return { meta: null };
     return {
-      bvid: json.data.bvid || bvid,
-      title: json.data.title || bvid,
-      cover: toHttpsUrl(json.data.pic),
-      owner: json.data.owner?.name,
-      duration: json.data.duration,
+      meta: {
+        bvid: json.data.bvid || bvid,
+        title: json.data.title || bvid,
+        cover: toHttpsUrl(json.data.pic),
+        owner: json.data.owner?.name,
+        duration: json.data.duration,
+      },
     };
   } catch {
-    return null;
+    return { meta: null };
   }
 }
 
-async function fetchFromHtml(url: string, bvid: string): Promise<Omit<BiliVideoMeta, "cachedAt"> | null> {
+async function fetchFromHtml(
+  url: string,
+  bvid: string,
+  cookie = ""
+): Promise<Omit<BiliVideoMeta, "cachedAt"> | null> {
   try {
     const res = await fetch(url, {
-      headers: BROWSER_HEADERS,
+      headers: cookie ? { ...BROWSER_HEADERS, Cookie: cookie } : BROWSER_HEADERS,
       redirect: "follow",
       signal: AbortSignal.timeout(5000),
     });
@@ -140,18 +161,30 @@ export async function GET(req: NextRequest) {
   }
 
   const cached = metaCache.get(bvid);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
-    return NextResponse.json(cached);
+  if (cached) {
+    const ttl = cached.unavailable ? NEGATIVE_CACHE_TTL_MS : CACHE_TTL_MS;
+    if (Date.now() - cached.cachedAt < ttl) {
+      return NextResponse.json(cached);
+    }
   }
 
   const cookie = await getBuvidCookie();
+  const apiRes = await fetchFromApi(bvid, cookie);
   const resolved =
-    (await fetchFromApi(bvid, cookie)) ||
-    (await fetchFromHtml(`https://www.bilibili.com/video/${encodeURIComponent(bvid)}/`, bvid)) ||
-    (await fetchFromHtml(`https://m.bilibili.com/video/${encodeURIComponent(bvid)}`, bvid));
+    apiRes.meta ||
+    (apiRes.permanentlyUnavailable
+      ? null
+      : (await fetchFromHtml(`https://www.bilibili.com/video/${encodeURIComponent(bvid)}/`, bvid, cookie)) ||
+        (await fetchFromHtml(`https://m.bilibili.com/video/${encodeURIComponent(bvid)}`, bvid, cookie)));
 
   if (!resolved) {
-    return NextResponse.json({ error: "Upstream unavailable" }, { status: 502 });
+    const miss: BiliVideoMeta = {
+      bvid,
+      unavailable: true,
+      cachedAt: Date.now(),
+    };
+    metaCache.set(bvid, miss);
+    return NextResponse.json(miss);
   }
 
   const meta: BiliVideoMeta = {

@@ -21,12 +21,12 @@ export function GithubHeatmap({
 
   return (
     <div className="bento-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
           <div className="text-xs font-mono text-[var(--muted)]">GITHUB ACTIVITY</div>
-          <h2 className="text-base font-semibold mt-0.5">@{username} 编码脉冲</h2>
+          <h2 className="text-base font-semibold mt-0.5 truncate">@{username} 编码脉冲</h2>
         </div>
-        <span className="text-xs font-mono px-2.5 py-1 rounded-full ba-accent-soft ba-accent-text">
+        <span className="text-xs font-mono px-2.5 py-1 rounded-full ba-accent-soft ba-accent-text whitespace-nowrap shrink-0">
           {hovered
             ? `${hovered.date} · ${hovered.count} 次`
             : `近 30 周 · ${data.total} 次提交`}

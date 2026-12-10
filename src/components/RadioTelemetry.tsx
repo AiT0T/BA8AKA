@@ -222,32 +222,34 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
   const signalBars = txState.keying ? 9 : txState.active ? 3 : band.baseS;
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3 shadow-sm">
-      <div className="flex items-center justify-between gap-2 text-xs font-mono">
-        <div className="flex items-center gap-2">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 sm:p-4 space-y-3 shadow-sm overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] sm:text-xs font-mono">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span
-            className={`w-2 h-2 rounded-full ${
+            className={`w-2 h-2 rounded-full shrink-0 ${
               txState.keying ? "bg-red-500" : "ba-accent-bg led-pulse"
             }`}
           />
-          <span className="text-[var(--muted)] tracking-wider">STATION TELEMETRY</span>
+          <span className="text-[var(--muted)] tracking-wider whitespace-nowrap">
+            STATION TELEMETRY
+          </span>
           <span
             title="当前实时在线页面会话数"
-            className="px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text text-[10px] tabular-nums"
+            className="px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text text-[10px] tabular-nums whitespace-nowrap shrink-0"
           >
             ONLINE {onlineCount}
           </span>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
           <button
             type="button"
             onClick={() => replayStationIntro(true)}
             title="重播炫酷入场动效（带 CW 呼号电码）"
-            className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[10px] text-[var(--muted)] hover:ba-accent-text hover:ba-accent-border transition-colors"
+            className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[10px] text-[var(--muted)] hover:ba-accent-text hover:ba-accent-border transition-colors whitespace-nowrap shrink-0"
           >
             ✦ INTRO
           </button>
-          <span className="ba-accent-text tabular-nums">{clock}</span>
+          <span className="ba-accent-text tabular-nums whitespace-nowrap">{clock}</span>
         </div>
       </div>
 
@@ -256,15 +258,15 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
         type="button"
         onClick={() => triggerCallsignCW(callsign, toast)}
         title="点击发射呼号 CW 信号"
-        className="w-full text-left rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 hover:ba-accent-border transition-colors p-2.5 block cursor-pointer"
+        className="w-full text-left rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 hover:ba-accent-border transition-colors p-2.5 block cursor-pointer overflow-hidden"
       >
         <canvas ref={canvasRef} className="w-full h-20 block" />
-        <div className="flex items-center justify-between text-xs font-mono text-[var(--muted)] pt-2 border-t border-[var(--border)]/70 mt-1.5">
-          <span className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-mono text-[var(--muted)] pt-2 border-t border-[var(--border)]/70 mt-1.5">
+          <span className="flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
             <span className={txState.active ? "ba-accent-text font-semibold" : ""}>
               {txState.active ? "TX · 680Hz CW" : `RX · ${band.mode}`}
             </span>
-            <span className="inline-flex items-end gap-0.5 h-3" aria-hidden="true">
+            <span className="inline-flex items-end gap-0.5 h-3 shrink-0" aria-hidden="true">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((bar) => (
                 <span
                   key={bar}
@@ -276,26 +278,30 @@ export function RadioTelemetry({ articleCount, photoCount }: RadioTelemetryProps
               ))}
             </span>
           </span>
-          <span className="truncate max-w-[46%]">{morse}</span>
+          <span className="truncate min-w-0 text-right opacity-80">{morse}</span>
         </div>
       </button>
 
       {/* Subtle 3-Band Frequency Tuner */}
-      <div className="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
-        {BANDS.map((b, idx) => (
-          <button
-            key={b.id}
-            type="button"
-            onClick={() => setBandIdx(idx)}
-            className={`py-1 px-2 rounded-lg border transition-colors text-center ${
-              bandIdx === idx
-                ? "ba-accent-soft ba-accent-border ba-accent-text font-semibold"
-                : "border-[var(--border)] bg-[var(--surface)]/50 text-[var(--muted)] hover:text-[var(--fg)]"
-            }`}
-          >
-            {b.freq}
-          </button>
-        ))}
+      <div className="grid grid-cols-3 gap-1.5 font-mono text-[10px] sm:text-[11px]">
+        {BANDS.map((b, idx) => {
+          const [num, unit] = b.freq.split(" ");
+          return (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => setBandIdx(idx)}
+              className={`py-1.5 px-1 sm:px-2 rounded-lg border transition-colors text-center whitespace-nowrap ${
+                bandIdx === idx
+                  ? "ba-accent-soft ba-accent-border ba-accent-text font-semibold"
+                  : "border-[var(--border)] bg-[var(--surface)]/50 text-[var(--muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              <span>{num}</span>
+              {unit && <span className="ml-0.5 text-[9px] opacity-75">{unit}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {/* Telemetry Readouts */}

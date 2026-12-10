@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Plus, Rss, X } from "lucide-react";
 import type { BookmarkItem, FriendItem } from "@/types/content";
 import { useApp } from "./ThemeProvider";
@@ -17,6 +18,7 @@ export function IndexClient({
   const [cat, setCat] = useState("全部");
   const [applyOpen, setApplyOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
   const [form, setForm] = useState({ name: "", role: "", url: "", description: "", tag: "BLOG" });
 
   const categories = useMemo(() => {
@@ -57,9 +59,9 @@ export function IndexClient({
     <div className="space-y-10 fade-up">
       {/* Bookmarks */}
       <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-3">
           <div>
-            <div className="text-xs font-mono ba-accent-text">INDEX · 导航与友链</div>
+            <div className="text-xs font-mono ba-accent-text whitespace-nowrap">INDEX · 导航与友链</div>
             <h1 className="text-2xl font-bold mt-1">书签导航站</h1>
             <p className="text-xs text-[var(--muted)] mt-1">
               常逛站点与工具收藏 ·{" "}
@@ -72,13 +74,13 @@ export function IndexClient({
               </a>
             </p>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {categories.map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setCat(c)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 ${
                   cat === c
                     ? "ba-accent-soft ba-accent-border ba-accent-text"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
@@ -112,8 +114,8 @@ export function IndexClient({
 
       {/* Friends */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold">友台与朋友 · Friends</h2>
             <p className="text-xs text-[var(--muted)] mt-0.5">
               欢迎同频的开发者、摄影师与业余无线电友台交换链接
@@ -122,7 +124,7 @@ export function IndexClient({
           <button
             type="button"
             onClick={() => setApplyOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium ba-accent-soft ba-accent-text border ba-accent-border hover:opacity-90"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium ba-accent-soft ba-accent-text border ba-accent-border hover:opacity-90 shrink-0 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" /> 申请友链
           </button>
@@ -138,10 +140,11 @@ export function IndexClient({
               className="bento-card rounded-2xl p-4 flex items-start justify-between gap-3"
             >
               <div className="flex items-start gap-3 min-w-0">
-                {f.avatar ? (
+                {f.avatar && !failedAvatars[f.id] ? (
                   <img
                     src={ossImageUrl(f.avatar, 128)}
                     alt={f.name}
+                    onError={() => setFailedAvatars((prev) => ({ ...prev, [f.id]: true }))}
                     className="w-10 h-10 rounded-xl object-cover border border-[var(--border)] shrink-0 mt-0.5"
                     loading="lazy"
                   />
@@ -169,66 +172,69 @@ export function IndexClient({
       </section>
 
       {/* Friend Application Modal */}
-      {applyOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            onClick={() => setApplyOpen(false)}
-            className="absolute inset-0 bg-black/55 backdrop-blur-xs"
-          />
-          <form
-            onSubmit={handleSubmitFriend}
-            className="relative z-10 w-full max-w-md rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-6 shadow-2xl space-y-4 fade-up"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-base">申请交换友链</h3>
-              <button
-                type="button"
-                onClick={() => setApplyOpen(false)}
-                className="p-1 rounded-lg border border-[var(--border)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="space-y-3 text-xs">
-              <input
-                required
-                placeholder="站点名称 / 呼号 *"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] outline-none focus:ba-accent-border"
-              />
-              <input
-                required
-                type="url"
-                placeholder="站点链接 https://... *"
-                value={form.url}
-                onChange={(e) => setForm({ ...form, url: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] outline-none focus:ba-accent-border"
-              />
-              <input
-                placeholder="头衔 / 简介角色（如 全栈开发 / 8区友台）"
-                value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] outline-none focus:ba-accent-border"
-              />
-              <textarea
-                rows={3}
-                placeholder="一句话介绍你的站点..."
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] outline-none focus:ba-accent-border"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--fg)] text-[var(--bg)] hover:opacity-90 disabled:opacity-50"
+      {applyOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+            <div
+              onClick={() => setApplyOpen(false)}
+              className="absolute inset-0 bg-black/55 backdrop-blur-xs"
+            />
+            <form
+              onSubmit={handleSubmitFriend}
+              className="relative z-10 w-full max-w-md rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-6 shadow-2xl space-y-4 fade-up"
             >
-              {submitting ? "提交中..." : "提交审核"}
-            </button>
-          </form>
-        </div>
-      )}
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-base">申请交换友链</h3>
+                <button
+                  type="button"
+                  onClick={() => setApplyOpen(false)}
+                  className="p-1 rounded-lg border border-[var(--border)]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-3 text-xs">
+                <input
+                  required
+                  placeholder="站点名称 / 呼号 *"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] outline-none focus:ba-accent-border"
+                />
+                <input
+                  required
+                  type="url"
+                  placeholder="站点链接 https://... *"
+                  value={form.url}
+                  onChange={(e) => setForm({ ...form, url: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] outline-none focus:ba-accent-border"
+                />
+                <input
+                  placeholder="头衔 / 简介角色（如 全栈开发 / 8区友台）"
+                  value={form.role}
+                  onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] outline-none focus:ba-accent-border"
+                />
+                <textarea
+                  rows={3}
+                  placeholder="一句话介绍你的站点..."
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] outline-none focus:ba-accent-border"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--fg)] text-[var(--bg)] hover:opacity-90 disabled:opacity-50"
+              >
+                {submitting ? "提交中..." : "提交审核"}
+              </button>
+            </form>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -422,13 +422,13 @@ export function OverviewClient({
               "p-4 sm:px-5 hover:bg-[var(--bg)]/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 group";
             const rowContent = (
               <>
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted)]">
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted)] whitespace-nowrap">
                       {a.category}
                     </span>
                     {extUrl && (
-                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text">
+                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md ba-accent-soft ba-accent-text whitespace-nowrap">
                         {a.sourceType === "wechat"
                           ? "微信 ↗"
                           : a.sourceType === "feishu"
@@ -436,13 +436,16 @@ export function OverviewClient({
                           : "外链 ↗"}
                       </span>
                     )}
-                    <h3 className="text-sm font-semibold group-hover:ba-accent-text transition-colors">
-                      {a.title}
-                    </h3>
+                    <span className="sm:hidden ml-auto text-[11px] font-mono text-[var(--muted)] whitespace-nowrap">
+                      {formatDateShort(a.createdAt)} · {a.views} 阅
+                    </span>
                   </div>
+                  <h3 className="text-sm font-semibold group-hover:ba-accent-text transition-colors leading-snug">
+                    {a.title}
+                  </h3>
                   <p className="text-xs text-[var(--muted)] line-clamp-1">{a.summary}</p>
                 </div>
-                <div className="flex items-center gap-3 shrink-0 text-xs font-mono text-[var(--muted)]">
+                <div className="hidden sm:flex items-center gap-3 shrink-0 text-xs font-mono text-[var(--muted)]">
                   <span>{formatDateShort(a.createdAt)}</span>
                   <span>· {a.views} 阅</span>
                 </div>

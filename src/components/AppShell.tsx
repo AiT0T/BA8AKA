@@ -53,19 +53,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col relative">
+    <div className="min-h-screen flex flex-col relative overflow-x-clip">
       <AmbientMotion />
       {/* Sticky Floating Glass Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 shrink-0">
             <CwButton compact />
-            <span className="hidden md:inline-block text-xs font-mono text-[var(--muted)] px-2 py-0.5 rounded-md border border-[var(--border)]">
+            <span className="hidden lg:inline-block text-xs font-mono text-[var(--muted)] px-2 py-0.5 rounded-md border border-[var(--border)]">
               {site?.zoneLabel || "ZONE 8 · CN"}
             </span>
           </div>
 
-          <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1 px-1 rounded-xl border border-[var(--border)] bg-[var(--surface)]/75">
+          {/* Desktop Nav */}
+          <nav className="hidden md:flex items-center gap-1 py-1 px-1 rounded-xl border border-[var(--border)] bg-[var(--surface)]/75">
             {NAV_ITEMS.map((item) => {
               const active =
                 item.href === "/"
@@ -140,6 +141,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
+
+        {/* Mobile Full-Width 6-Tab Nav Strip (all 6 channels visible at once, zero clipping) */}
+        <nav className="md:hidden border-t border-[var(--border)]/60 px-2.5 py-1.5 bg-[var(--bg)]/60">
+          <div className="grid grid-cols-6 gap-1">
+            {NAV_ITEMS.map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap text-center transition-all flex items-center justify-center gap-1 ${
+                    active
+                      ? "ba-accent-soft ba-accent-text border ba-accent-border font-semibold"
+                      : "text-[var(--muted)] border border-transparent"
+                  }`}
+                >
+                  {active && <span className="w-1 h-1 rounded-full ba-accent-bg shrink-0" />}
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
       </header>
 
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
