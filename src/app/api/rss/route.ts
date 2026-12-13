@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import RSS from "rss";
 import { readCollection } from "@/lib/storage";
+import { cleanArticleSummary } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
     for (const a of articles.slice(0, 50)) {
       feed.item({
         title: a.title,
-        description: a.summary || a.content.slice(0, 200),
+        description: cleanArticleSummary(a.summary, a.content, 200) || a.title,
         url: a.externalUrl?.trim() || `${baseUrl}/articles/${a.id}`,
         guid: a.id,
         date: a.updatedAt || a.createdAt,

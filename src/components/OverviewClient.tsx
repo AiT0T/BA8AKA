@@ -16,7 +16,7 @@ import { CwButton } from "./CwButton";
 import { RadioTelemetry } from "./RadioTelemetry";
 import { GithubHeatmap } from "./GithubHeatmap";
 import { PhotoArtwork, PhotoLightbox } from "./PhotoLightbox";
-import { formatDateShort } from "@/lib/utils";
+import { cleanArticleSummary, formatDateShort } from "@/lib/utils";
 import { ossImageUrl } from "@/lib/media";
 
 const LIKE_KEY = "ba8aka_liked_v2";
@@ -418,6 +418,7 @@ export function OverviewClient({
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden">
           {articles.map((a) => {
             const extUrl = a.externalUrl?.trim();
+            const cleanSummary = cleanArticleSummary(a.summary, undefined, 110);
             const rowClass =
               "p-4 sm:px-5 hover:bg-[var(--bg)]/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 group";
             const rowContent = (
@@ -443,7 +444,9 @@ export function OverviewClient({
                   <h3 className="text-sm font-semibold group-hover:ba-accent-text transition-colors leading-snug">
                     {a.title}
                   </h3>
-                  <p className="text-xs text-[var(--muted)] line-clamp-1">{a.summary}</p>
+                  {cleanSummary && (
+                    <p className="text-xs text-[var(--muted)] line-clamp-1">{cleanSummary}</p>
+                  )}
                 </div>
                 <div className="hidden sm:flex items-center gap-3 shrink-0 text-xs font-mono text-[var(--muted)]">
                   <span>{formatDateShort(a.createdAt)}</span>

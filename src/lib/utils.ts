@@ -43,3 +43,33 @@ export function estimateReadTime(markdown: string): string {
   const minutes = Math.max(1, Math.ceil((cjk + words * 1.5) / 360));
   return `${minutes} min`;
 }
+
+/**
+ * Strip Markdown syntax, bare URLs, and legacy "外链文章：https://..." boilerplate
+ * so article cards show clean, readable excerpts rather than raw URLs.
+ */
+export function cleanArticleSummary(summary?: string, content?: string, maxLen = 130): string {
+  const strip = (raw: string) =>
+    raw
+      .replace(/^\s*(?:外链文章|原文链接|文章链接|飞书文档|微信文章)\s*[:：]\s*/gi, "")
+      .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
+      .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
+      .replace(/https?:\/\/[^\s)）>]+/gi, " ")
+      .replace(/\|/g, " ")
+      .replace(/[`*_>#~]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const cleanedSummary = strip(summary || "");
+  if (cleanedSummary && !/^https?:\/\//i.test(cleanedSummary)) {
+    return cleanedSummary.length > maxLen
+      ? `${cleanedSummary.slice(0, maxLen).trim()}…`
+      : cleanedSummary;
+  }
+
+  const cleanedContent = strip(content || "");
+  if (!cleanedContent) return "";
+  return cleanedContent.length > maxLen
+    ? `${cleanedContent.slice(0, maxLen).trim()}…`
+    : cleanedContent;
+}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Rss, Search } from "lucide-react";
 import type { Article } from "@/types/content";
-import { formatDateShort } from "@/lib/utils";
+import { cleanArticleSummary, formatDateShort } from "@/lib/utils";
 
 export function ArticlesClient({ articles }: { articles: Article[] }) {
   const [category, setCategory] = useState("全部");
@@ -86,6 +86,7 @@ export function ArticlesClient({ articles }: { articles: Article[] }) {
         {filtered.length > 0 ? (
           filtered.map((a) => {
             const extUrl = a.externalUrl?.trim();
+            const cleanSummary = cleanArticleSummary(a.summary, a.content, 150);
             const cardClass = "bento-card rounded-2xl p-5 space-y-2.5 block group";
             const cardBody = (
               <>
@@ -111,9 +112,11 @@ export function ArticlesClient({ articles }: { articles: Article[] }) {
                 <h2 className="text-base sm:text-lg font-semibold group-hover:ba-accent-text transition-colors">
                   {a.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
-                  {a.summary}
-                </p>
+                {cleanSummary && (
+                  <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed line-clamp-2">
+                    {cleanSummary}
+                  </p>
+                )}
                 {a.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {a.tags.map((t) => (

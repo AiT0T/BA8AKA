@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { AUTH_COOKIE_NAME, verifyAdminToken } from "@/lib/auth";
 import { generateId, mutateCollection, readCollection } from "@/lib/storage";
-import { estimateReadTime } from "@/lib/utils";
+import { cleanArticleSummary, estimateReadTime } from "@/lib/utils";
 import type { Article } from "@/types/content";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const article: Article = {
       id: body.id?.trim() || generateId("art"),
       title: body.title.trim(),
-      summary: body.summary?.trim() || content.replace(/[#*`>\-\n]/g, " ").slice(0, 140),
+      summary: cleanArticleSummary(body.summary, content, 140),
       content,
       category: body.category?.trim() || "随笔",
       tags: Array.isArray(body.tags) ? body.tags : [],
@@ -67,10 +67,15 @@ export async function PUT(request: Request) {
       items.map((item) => {
         if (item.id === body.id) {
           const nextContent = body.content ?? item.content;
+          const nextSummary =
+            body.summary !== undefined || body.content !== undefined
+              ? cleanArticleSummary(body.summary ?? item.summary, nextContent, 140)
+              : item.summary;
           updated = {
             ...item,
             ...body,
             id: item.id,
+            summary: nextSummary,
             readTime: body.readTime || estimateReadTime(nextContent),
             updatedAt: new Date().toISOString(),
           };
