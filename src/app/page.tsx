@@ -1,4 +1,5 @@
 import { readCollection } from "@/lib/storage";
+import { cleanArticleSummary } from "@/lib/utils";
 import { getGithubContributions } from "@/lib/github";
 import { OverviewClient } from "@/components/OverviewClient";
 
@@ -35,7 +36,7 @@ export default async function HomePage() {
   const latestArticles = publishedArticles.slice(0, 6).map((a) => ({
     id: a.id,
     title: a.title,
-    summary: a.summary,
+    summary: cleanArticleSummary(a.summary, a.content, 110),
     category: a.category,
     tags: a.tags,
     views: a.views,

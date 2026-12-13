@@ -54,10 +54,11 @@ export function cleanArticleSummary(summary?: string, content?: string, maxLen =
       .replace(/^\s*(?:外链文章|原文链接|文章链接|飞书文档|微信文章)\s*[:：]\s*/gi, "")
       .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
       .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
-      .replace(/https?:\/\/[^\s)）>]+/gi, " ")
+      .replace(/(?:[,，。；;\s]*(?:项目|下载|原文|参考)?(?:地址|链接)\s*[:：]\s*)?https?:\/\/[^\s)）>]+/gi, " ")
       .replace(/\|/g, " ")
       .replace(/[`*_>#~]/g, " ")
       .replace(/\s+/g, " ")
+      .replace(/[,，;；:]\s*$/, "")
       .trim();
 
   const cleanedSummary = strip(summary || "");

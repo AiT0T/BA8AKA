@@ -1,10 +1,11 @@
 import { readCollection } from "@/lib/storage";
+import { cleanArticleSummary } from "@/lib/utils";
 import { ArticlesClient } from "@/components/ArticlesClient";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "技术文章",
+  title: "文章",
 };
 
 export default async function ArticlesPage() {
@@ -14,7 +15,7 @@ export default async function ArticlesPage() {
     .map((a) => ({
       id: a.id,
       title: a.title,
-      summary: a.summary,
+      summary: cleanArticleSummary(a.summary, a.content, 150),
       category: a.category,
       tags: a.tags,
       cover: a.cover,
