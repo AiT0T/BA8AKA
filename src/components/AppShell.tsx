@@ -19,6 +19,7 @@ const NAV_ITEMS = [
   { href: "/inspirations", label: "灵感" },
   { href: "/craft", label: "作品" },
   { href: "/life", label: "生活" },
+  { href: "/resources", label: "资料" },
   { href: "/bookmarks", label: "导航" },
 ];
 

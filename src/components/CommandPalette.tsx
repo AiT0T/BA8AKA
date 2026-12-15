@@ -30,6 +30,7 @@ export function CommandPalette() {
       { label: "健康记录 · Fitness", hint: "生活", action: () => router.push("/life?tab=fitness") },
       { label: "工作空间 · EDC 与桌面装备", hint: "生活", action: () => router.push("/life?tab=workspace") },
       { label: "时间笔记 · Timeline", hint: "生活", action: () => router.push("/life?tab=timeline") },
+      { label: "资料与手册 · 无线电题库 / 仪器手册", hint: "/resources", action: () => router.push("/resources") },
       { label: "书签导航与友链 · Bookmarks", hint: "/bookmarks", action: () => router.push("/bookmarks") },
       {
         label: `发射 ${site?.callsign || "BA8AKA"} 莫尔斯电码呼号 (CW)`,
