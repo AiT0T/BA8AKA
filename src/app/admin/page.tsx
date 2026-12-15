@@ -34,6 +34,7 @@ type AdminSection =
   | "timeline"
   | "bookmarks"
   | "friends"
+  | "resources"
   | "todos"
   | "requirements";
 
@@ -41,6 +42,7 @@ const MENU: { id: AdminSection; label: string; group: string }[] = [
   { id: "site", label: "站点与呼号配置", group: "核心" },
   { id: "articles", label: "文章管理", group: "内容" },
   { id: "inspirations", label: "灵感短波 / B站", group: "内容" },
+  { id: "resources", label: "资料库管理", group: "内容" },
   { id: "photos", label: "生活相册（照片 / 视频）", group: "生活" },
   { id: "travels", label: "旅行记录", group: "生活" },
   { id: "fitness", label: "健康记录", group: "生活" },
@@ -408,6 +410,63 @@ const PANEL_CONFIGS: Record<
       },
       { name: "notes", label: "详细说明", type: "textarea" },
     ],
+  },
+  resources: {
+    endpoint: "/api/resources",
+    title: "公开资料库管理",
+    subtitle: "支持上传 Word、PDF、Excel、ZIP、RAR、JPG、PNG 等格式，展示在 /resources 频道",
+    primaryKey: "title",
+    secondaryKey: "description",
+    badgeKey: "category",
+    fields: [
+      {
+        name: "url",
+        label: "上传文件或填入链接（支持 PDF / Word / Excel / ZIP / RAR / 图片等）",
+        type: "file",
+        required: true,
+      },
+      { name: "title", label: "文件主题", required: true, placeholder: "上传文件后自动填入，可自由修改" },
+      {
+        name: "category",
+        label: "分类",
+        required: true,
+        suggestFromExisting: true,
+        placeholder: "如：业余无线电、仪器手册、技术文档、软件工具",
+      },
+      { name: "tags", label: "标签（逗号分隔）", type: "tags", placeholder: "如：PDF, 手册, 免费共享" },
+      { name: "description", label: "描述", type: "textarea", placeholder: "简要介绍文档内容与适用场景" },
+      { name: "downloadName", label: "下载文件名（可选）", placeholder: "留空自动使用上传原文件名" },
+      { name: "sizeLabel", label: "文件大小（自动识别）", placeholder: "如 1.25 MB" },
+      { name: "version", label: "版本 / 级别（可选）", placeholder: "如 V1.9、A 类" },
+      { name: "source", label: "来源备注（可选）", placeholder: "如 个人整理收集、官方公开手册" },
+    ],
+    toFormValues: (item) => ({
+      url: String(item.url || ""),
+      title: String(item.title || ""),
+      category: String(item.category || ""),
+      tags: Array.isArray(item.tags) ? item.tags.join(", ") : "",
+      description: String(item.description || ""),
+      downloadName: String(item.downloadName || ""),
+      sizeLabel: String(item.sizeLabel || ""),
+      version: String(item.version || ""),
+      source: String(item.source || ""),
+      fileExt: String(item.fileExt || ""),
+    }),
+    transformPayload: (v) => ({
+      url: (v.url || "").trim(),
+      title: (v.title || "").trim(),
+      category: (v.category || "未分类").trim() || "未分类",
+      tags: (v.tags || "")
+        .split(/[,，]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+      description: (v.description || "").trim(),
+      downloadName: (v.downloadName || "").trim() || undefined,
+      sizeLabel: (v.sizeLabel || "").trim() || undefined,
+      version: (v.version || "").trim() || undefined,
+      source: (v.source || "").trim() || undefined,
+      fileExt: (v.fileExt || "").trim() || undefined,
+    }),
   },
 };
 

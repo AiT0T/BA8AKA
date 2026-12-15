@@ -18,6 +18,7 @@ const ALL_COLLECTIONS: CollectionName[] = [
   "timeline",
   "bookmarks",
   "friends",
+  "resources",
   "todos",
   "requirements",
 ];

@@ -18,6 +18,20 @@ const ALLOWED_EXTENSIONS = new Set([
   "m4v",
   "mkv",
   "md",
+  "pdf",
+  "doc",
+  "docx",
+  "xls",
+  "xlsx",
+  "csv",
+  "ppt",
+  "pptx",
+  "txt",
+  "zip",
+  "rar",
+  "7z",
+  "tar",
+  "gz",
 ]);
 
 const ALLOWED_VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v", "mkv"]);

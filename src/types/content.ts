@@ -236,6 +236,22 @@ export interface RequirementItem {
   createdAt: string;
 }
 
+export interface ResourceItem {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  tags: string[];
+  url: string;
+  downloadName: string;
+  fileExt: string;
+  sizeLabel?: string;
+  version?: string;
+  source?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CollectionMap {
   site: SiteConfig;
   articleCategories: ArticleCategory[];
@@ -250,6 +266,7 @@ export interface CollectionMap {
   timeline: TimelineEvent[];
   bookmarks: BookmarkItem[];
   friends: FriendItem[];
+  resources: ResourceItem[];
   todos: TodoItem[];
   requirements: RequirementItem[];
 }

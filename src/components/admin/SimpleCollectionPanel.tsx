@@ -33,9 +33,10 @@ function parseVideosField(raw: string): VideoEntry[] {
 export interface FieldSpec {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "date" | "number" | "select" | "tags" | "image" | "images" | "videos";
+  type?: "text" | "textarea" | "date" | "number" | "select" | "tags" | "image" | "images" | "videos" | "file";
   required?: boolean;
   placeholder?: string;
+  accept?: string;
   options?: { value: string; label: string }[];
   defaultValue?: string | number;
   suggestFromExisting?: boolean;
@@ -274,6 +275,7 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
             const spanFull =
               f.type === "textarea" ||
               f.type === "image" ||
+              f.type === "file" ||
               f.type === "images" ||
               f.type === "videos";
             const listId = f.suggestFromExisting ? `dl-${config.endpoint}-${f.name}` : undefined;
@@ -303,6 +305,40 @@ export function SimpleCollectionPanel({ config }: { config: CollectionPanelConfi
                       </option>
                     ))}
                   </select>
+                ) : f.type === "file" ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      required={f.required}
+                      placeholder={f.placeholder || "上传文件后自动填入或粘贴文件 URL"}
+                      value={form[f.name] || ""}
+                      onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                      className="flex-1 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] font-mono text-xs"
+                    />
+                    <UploadButton
+                      folder="resources"
+                      accept={
+                        f.accept ||
+                        ".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.md,.zip,.rar,.7z,.tar,.gz,.jpg,.jpeg,.png,.webp,.gif"
+                      }
+                      label="上传文件"
+                      onFileSelected={(file) => {
+                        const ext = file.name.split(".").pop()?.toLowerCase() || "";
+                        const sizeMb =
+                          file.size >= 1024 * 1024
+                            ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
+                            : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+                        const baseTitle = file.name.replace(/\.[^.]+$/, "");
+                        setForm((p) => ({
+                          ...p,
+                          downloadName: p.downloadName?.trim() ? p.downloadName : file.name,
+                          fileExt: ext || p.fileExt || "",
+                          sizeLabel: sizeMb,
+                          title: p.title?.trim() ? p.title : baseTitle,
+                        }));
+                      }}
+                      onUploaded={(url) => setForm((p) => ({ ...p, [f.name]: url }))}
+                    />
+                  </div>
                 ) : f.type === "image" ? (
                   <div className="flex items-center gap-2">
                     <input
